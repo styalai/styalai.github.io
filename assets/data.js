@@ -61,7 +61,7 @@ const PROJECTS = [
       { label: "llama.cpp fork", href: "https://github.com/styalai/leffm-llamacpp" }
     ],
     visual: null,
-    backdrop: { type: "perceptron", inputs: 12, active: 4 }
+    backdrop: { type: "perceptron", layers: [2, 3, 1], skipped: 1 }
   },
   {
     title: "Luciole-115M",

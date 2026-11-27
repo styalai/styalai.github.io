@@ -199,39 +199,50 @@
     return out.slice(0, N);
   }
 
-  /* ---------- perceptron: input dots, weighted edges, one unit ---------- */
+  /* ---------- perceptron: a small layered net out of dots ---------- */
   function perceptronShape(spec, N){
-    const inputs = spec.inputs || spec.hidden || 12;   // how many inputs
-    const active = spec.active || 4;                   // how many are computed
+    const layers = spec.layers || [2, 3, 1];
+    const skipLayer = spec.skipped ? 1 : -1;      // the middle unit is not computed
     const out = [];
     const push = (x, y, c) => out.push([x, y, c]);
 
     const mid = H * .575;
-    const step = Math.min(H * .34 / (inputs - 1), 30);
-    const xIn = W * .60;
-    const xOut = W * .87;
+    const x0 = W * .615, x1 = W * .865;
+    const gap = Math.min(H * .135, 118);
 
-    const nodes = [];
-    for (let i = 0; i < inputs; i++){
-      const y = mid + (i - (inputs - 1) / 2) * step;
-      const on = i % Math.ceil(inputs / active) === 0;
-      nodes.push({ x: xIn, y, on });
+    const cols = layers.map((n, li) => {
+      const x = x0 + (x1 - x0) * (li / (layers.length - 1));
+      const col = [];
+      for (let i = 0; i < n; i++){
+        const y = mid + (i - (n - 1) / 2) * gap;
+        const skipped = li === skipLayer && i === Math.floor(n / 2);
+        col.push({ x, y, skipped });
+      }
+      return col;
+    });
+
+    // weights: dotted lines between consecutive layers
+    const edgeN = 34;
+    let edgeCount = 0;
+    for (let li = 0; li < cols.length - 1; li++){
+      edgeCount += cols[li].length * cols[li + 1].length;
     }
-
-    // one weight per input, as a dotted line (red) or a skipped one (grey)
-    const edgeN = 36;
-    for (const nd of nodes){
-      const ph = Math.random();          // stagger the dots so the lines don't line up
-      for (let k = 0; k < edgeN; k++){
-        const t = (k + ph) / edgeN;
-        push(nd.x + (xOut - nd.x) * t, nd.y + (mid - nd.y) * t, nd.on ? 1 : 0);
+    for (let li = 0; li < cols.length - 1; li++){
+      for (const a of cols[li]){
+        for (const b of cols[li + 1]){
+          const on = !a.skipped && !b.skipped ? 1 : 0;
+          const ph = Math.random();
+          for (let k = 0; k < edgeN; k++){
+            const t = (k + ph) / edgeN;
+            push(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, on);
+          }
+        }
       }
     }
 
-    // the neurons themselves: solid discs made of dots
-    const rest = Math.max(0, N - edgeN * inputs);
-    const outN = Math.round(rest * .16);
-    const inN = Math.max(12, Math.floor((rest - outN) / inputs));
+    // neurons: solid discs made of dots, the output one larger
+    const totalNodes = cols.reduce((n, c) => n + c.length, 0);
+    const perNode = Math.max(20, Math.floor((N - edgeN * edgeCount) / (totalNodes + .7)));
     const disc = (x, y, r, c, n) => {
       for (let i = 0; i < n; i++){
         const rr = r * Math.sqrt((i + .5) / n) * .96;
@@ -240,8 +251,13 @@
       }
     };
 
-    for (const nd of nodes) disc(nd.x, nd.y, 9, nd.on ? 1 : 0, inN);
-    disc(xOut, mid, 14, 1, outN);
+    cols.forEach((col, li) => {
+      for (const nd of col){
+        const last = li === cols.length - 1;
+        disc(nd.x, nd.y, last ? 16 : 12, nd.skipped ? 0 : 1,
+             last ? Math.round(perNode * 1.7) : perNode);
+      }
+    });
 
     return fit(out, N);
   }
