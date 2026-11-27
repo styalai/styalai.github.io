@@ -199,53 +199,49 @@
     return out.slice(0, N);
   }
 
-  /* ---------- sparse MLP: up projection then down projection ---------- */
-  function mlpShape(spec, N){
-    const hidden = spec.hidden || 12;
-    const active = spec.active || 4;
-
-    const layers = [
-      { n: hidden, x: .60, hidden: true },   // up: many units, most skipped
-      { n: 4, x: .86, hidden: false }        // down: only what is computed
-    ];
-
-    const mid = H * .62;
-    const step = Math.min(H * .42 / hidden, 32);
-    const nodes = [];
-
-    layers.forEach((L) => {
-      const col = [];
-      for (let i = 0; i < L.n; i++){
-        const y = mid + (i - (L.n - 1) / 2) * step;
-        const on = L.hidden ? (i % Math.ceil(hidden / active) === 0) : true;
-        col.push({ x: W * L.x, y, on, hidden: L.hidden });
-      }
-      nodes.push(col);
-    });
-
+  /* ---------- perceptron: input dots, weighted edges, one unit ---------- */
+  function perceptronShape(spec, N){
+    const inputs = spec.inputs || spec.hidden || 12;   // how many inputs
+    const active = spec.active || 4;                   // how many are computed
     const out = [];
     const push = (x, y, c) => out.push([x, y, c]);
 
-    for (const col of nodes){
-      for (const nd of col){
-        const r = nd.hidden ? 11 : 12;
-        const c = nd.hidden ? (nd.on ? 1 : 0) : 1;
-        for (let k = 0; k < 24; k++){
-          const a = (k / 24) * TAU;
-          push(nd.x + Math.cos(a) * r, nd.y + Math.sin(a) * r, c);
-        }
+    const mid = H * .575;
+    const step = Math.min(H * .34 / (inputs - 1), 30);
+    const xIn = W * .60;
+    const xOut = W * .87;
+
+    const nodes = [];
+    for (let i = 0; i < inputs; i++){
+      const y = mid + (i - (inputs - 1) / 2) * step;
+      const on = i % Math.ceil(inputs / active) === 0;
+      nodes.push({ x: xIn, y, on });
+    }
+
+    // one weight per input, as a dotted line (red) or a skipped one (grey)
+    const edgeN = 36;
+    for (const nd of nodes){
+      const ph = Math.random();          // stagger the dots so the lines don't line up
+      for (let k = 0; k < edgeN; k++){
+        const t = (k + ph) / edgeN;
+        push(nd.x + (xOut - nd.x) * t, nd.y + (mid - nd.y) * t, nd.on ? 1 : 0);
       }
     }
 
-    const from = nodes[0].filter(n => n.on);
-    for (const a of from){
-      for (const b of nodes[1]){
-        for (let k = 0; k < 12; k++){
-          const t = k / 12;
-          push(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 1);
-        }
+    // the neurons themselves: solid discs made of dots
+    const rest = Math.max(0, N - edgeN * inputs);
+    const outN = Math.round(rest * .16);
+    const inN = Math.max(12, Math.floor((rest - outN) / inputs));
+    const disc = (x, y, r, c, n) => {
+      for (let i = 0; i < n; i++){
+        const rr = r * Math.sqrt((i + .5) / n) * .96;
+        const a = i * 2.399963;          // golden angle, even fill
+        push(x + Math.cos(a) * rr, y + Math.sin(a) * rr, c);
       }
-    }
+    };
+
+    for (const nd of nodes) disc(nd.x, nd.y, 9, nd.on ? 1 : 0, inN);
+    disc(xOut, mid, 14, 1, outN);
 
     return fit(out, N);
   }
@@ -429,7 +425,7 @@
     if (spec.type === 'bars') return barsShape(spec, N);
     if (spec.type === 'boxes') return boxesShape(spec, N);
     if (spec.type === 'field') return fieldShape(spec, N);
-    if (spec.type === 'mlp') return mlpShape(spec, N);
+    if (spec.type === 'perceptron') return perceptronShape(spec, N);
     if (spec.type === 'image') return imageShape(spec, N);
     if (spec.type === 'series') return seriesShape(spec, N);
     return bandShape(N);
