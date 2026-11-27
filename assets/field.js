@@ -328,7 +328,7 @@
       target = deck.raw > 1 ? clamp01(1 - (deck.raw - 1) / .09) : 1;
     } else if (deck.on){
       // leaving the hero: the grid gathers into the side column
-      const e = clamp01((scrollY - H * .45) / (H * .6));
+      const e = clamp01((scrollY - H * .10) / (H * .55));
       a = 0; b = 1; t = ease(e);
       gridWeight = 1 - t;
       target = 1;
