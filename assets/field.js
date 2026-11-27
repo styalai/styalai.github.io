@@ -259,14 +259,32 @@
     if (!entry || !entry.norm) return null;
     const reg = figureRegion();
     const scale = reg.w;
+    const top = reg.y + 96;   // clear the metrics block above
     const out = [];
-    for (let i = 0; i < N; i++){
-      const p = entry.norm[Math.floor(i * entry.norm.length / N)];
-      out.push([
-        reg.x + p[0] * scale,
-        reg.y + p[1] * scale
-      ]);
+
+    // frame of the plot area, in the image's own normalized coordinates
+    const fx0 = reg.x + .105 * scale, fx1 = reg.x + .965 * scale;
+    const fy0 = top + .035 * scale, fy1 = top + .850 * scale;
+    const fw = fx1 - fx0, fh = fy1 - fy0;
+    const per = 2 * (fw + fh);
+    const frameN = Math.round(N * .18);
+
+    for (let i = 0; i < frameN; i++){
+      const d = (i / frameN) * per;
+      let x, y;
+      if (d < fw){ x = fx0 + d; y = fy0; }
+      else if (d < fw + fh){ x = fx1; y = fy0 + (d - fw); }
+      else if (d < 2 * fw + fh){ x = fx1 - (d - fw - fh); y = fy1; }
+      else { x = fx0; y = fy1 - (d - 2 * fw - fh); }
+      out.push([x, y, 0]);
     }
+
+    const curveN = N - frameN;
+    for (let i = 0; i < curveN; i++){
+      const p = entry.norm[Math.floor(i * entry.norm.length / curveN)];
+      out.push([reg.x + p[0] * scale, top + p[1] * scale, 1]);
+    }
+
     return out;
   }
 
@@ -299,7 +317,10 @@
         for (let x = 0; x < oc.width; x++){
           const i = (y * oc.width + x) * 4;
           const r = data[i], g = data[i + 1], b = data[i + 2];
-          if (b > 100 && b > r + 45 && b > g + 25) raw.push([x / oc.width, y / oc.height]);
+          const nx = x / oc.width, ny = y / oc.height;
+          // ignore stray pixels outside the plot area
+          if (nx < .10 || nx > .96 || ny < .10 || ny > .90) continue;
+          if (b > 100 && b > r + 45 && b > g + 25) raw.push([nx, ny]);
         }
       }
       if (raw.length < 80) return;
