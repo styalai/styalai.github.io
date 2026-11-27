@@ -12,8 +12,8 @@ const PROJECTS = [
       "An easy-to-use, efficient PyTorch implementation of xLSTM built directly from " +
       "the paper with PyTorch.",
     details: [
-      "The mLSTM and sLSTM blocks are written from the paper, matrix memory and exponential gating included.",
-      "Two articles walk through the code: a line-by-line build of the mLSTM and sLSTM blocks, then why exponential gating and the matrix memory behave the way they do.",
+      "The mLSTM and sLSTM blocks are written from the paper.",
+      "Two articles: one for the math, one for the architecture.",
       "Validated by training a 2.7M-parameter mLSTM on TinyShakespeare — 3,000 steps, batch 24, block 124.",
       "MIT licensed, 5 forks, and 373 claps on Medium."
     ],
