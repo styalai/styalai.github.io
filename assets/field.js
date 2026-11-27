@@ -199,28 +199,26 @@
     return out.slice(0, N);
   }
 
-  /* ---------- sparse MLP: some units computed (red), most skipped (grey) ---------- */
+  /* ---------- sparse MLP: up projection then down projection ---------- */
   function mlpShape(spec, N){
     const hidden = spec.hidden || 12;
     const active = spec.active || 4;
+
     const layers = [
-      { n: 4, x: .58 },
-      { n: hidden, x: .72 },
-      { n: 4, x: .86 },
-      { n: 2, x: .96 }
+      { n: hidden, x: .60, hidden: true },   // up: many units, most skipped
+      { n: 4, x: .86, hidden: false }        // down: only what is computed
     ];
 
-    const mid = H * .58;
-    const step = Math.min(H * .46 / hidden, 30);
+    const mid = H * .62;
+    const step = Math.min(H * .42 / hidden, 32);
     const nodes = [];
 
-    layers.forEach((L, li) => {
+    layers.forEach((L) => {
       const col = [];
       for (let i = 0; i < L.n; i++){
         const y = mid + (i - (L.n - 1) / 2) * step;
-        const isHidden = li === 1;
-        const on = isHidden ? (i % Math.ceil(hidden / active) === 0) : true;
-        col.push({ x: W * L.x, y, on, hidden: isHidden });
+        const on = L.hidden ? (i % Math.ceil(hidden / active) === 0) : true;
+        col.push({ x: W * L.x, y, on, hidden: L.hidden });
       }
       nodes.push(col);
     });
@@ -239,16 +237,12 @@
       }
     }
 
-    for (let li = 0; li < nodes.length - 1; li++){
-      const from = nodes[li].filter(n => !n.hidden || n.on);
-      const to = nodes[li + 1];
-      const color = li === 1 ? 1 : 0;
-      for (const a of from){
-        for (const b of to){
-          for (let k = 0; k < 9; k++){
-            const t = k / 9;
-            push(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, color);
-          }
+    const from = nodes[0].filter(n => n.on);
+    for (const a of from){
+      for (const b of nodes[1]){
+        for (let k = 0; k < 12; k++){
+          const t = k / 12;
+          push(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, 1);
         }
       }
     }

@@ -34,7 +34,7 @@ const PROJECTS = [
         href: "https://medium.com/@arthur.lagacherie/implement-the-xlstm-paper-from-scratch-with-pytorch-3a2a4ddb4f94"
       }
     ],
-    visual: { type: "image", src: "assets/loss-xlstm.png", caption: "mLSTM · TinyShakespeare · train loss over 3k steps" },
+    visual: null,
     backdrop: { type: "image", src: "assets/loss-xlstm.png" }
   },
   {
