@@ -671,7 +671,7 @@
       cx[i] = x;
       cy[i] = y;
 
-      const r = 1.35 + heat[i] * .45;
+      const r = 1.35 + heat[i] * 2.1;
       const flag = B[i].length > 2 ? B[i][2] : (red ? 1 : 0);
       if (flag){
         redPath.moveTo(x + r, y);
@@ -683,6 +683,21 @@
         whitePath.moveTo(x + r, y);
         whitePath.arc(x, y, r, 0, TAU);
       }
+    }
+
+    // the black hole's core: solid accent red so it reads as red as the figures
+    if (alpha > .004 && live){
+      const g = ctx.createRadialGradient(pointer.x, pointer.y, 0, pointer.x, pointer.y, 54);
+      g.addColorStop(0, 'rgba(255,75,62,1)');
+      g.addColorStop(.25, 'rgba(255,75,62,.92)');
+      g.addColorStop(.55, 'rgba(255,75,62,.35)');
+      g.addColorStop(1, 'rgba(255,75,62,0)');
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = g;
+      ctx.beginPath();
+      ctx.arc(pointer.x, pointer.y, 54, 0, TAU);
+      ctx.fill();
+      ctx.globalAlpha = 1;
     }
 
     if (alpha > .004){
