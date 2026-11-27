@@ -102,5 +102,11 @@ Medium links use `kind: "Medium · 2024"` and an absolute `https://` href.
 - The background is a halftone lattice (27 px) that warps under the cursor and ripples on
   click. On scroll it evaporates: a wave leaves from the bottom, each dot lifts, shrinks and
   dies, and the page ends up completely clean — no ghost of the field behind the work.
-- Everything respects `prefers-reduced-motion`, and the render loop stops when the field is
-  off-screen so the page doesn't burn CPU in a background tab.
+- The work section is a **deck**: one project is pinned in the viewport at a time. Scrolling
+  dissolves the current project out, leaves a short beat of empty background, then brings the
+  next one in. Nothing scrolls past anything else.
+- The deck is disabled below 900 px wide, below 700 px tall, and under
+  `prefers-reduced-motion` — there, the projects stack as normal sections.
+- Hidden slides are `inert`, so keyboard focus never lands on an invisible project.
+- Everything respects `prefers-reduced-motion`, and the field's render loop stops when the
+  field is off-screen so the page doesn't burn CPU in a background tab.

@@ -97,7 +97,7 @@
     const dt = Math.min(40, now - last || 16);
     last = now;
 
-    scrollP += (scrollTarget - scrollP) * .08;
+    scrollP += (scrollTarget - scrollP) * .2;
     if (Math.abs(scrollTarget - scrollP) < .0015) scrollP = scrollTarget;
 
     // ease out: the field commits to leaving as soon as you scroll

@@ -173,6 +173,87 @@
     sections.forEach(s => io.observe(s[1]));
   }
 
+  /* ---------- scroll-driven deck ----------
+     One project is pinned in the viewport; scrolling dissolves it into the next
+     through a short blackout, so the two never overlap. Disabled on small or
+     short screens and under prefers-reduced-motion, where normal flow is used. */
+  (function deck(){
+    const deck = document.getElementById('deck');
+    const host = document.getElementById('projects');
+    if (!deck || !host) return;
+
+    const items = Array.from(host.querySelectorAll('.project'));
+    if (items.length < 2) return;
+
+    const mqReduce = matchMedia('(prefers-reduced-motion: reduce)');
+    let on = false;
+    let raf = 0;
+
+    function update(){
+      if (!on) return;
+      const n = items.length;
+      const vh = innerHeight;
+      const start = deck.getBoundingClientRect().top + scrollY;
+      const range = deck.offsetHeight - vh;
+      let p = range > 0 ? (scrollY - start) / range : 0;
+      p = Math.min(1, Math.max(0, p));
+
+      const f = p * (n - 1);
+      let i = Math.min(n - 1, Math.floor(f));
+      let frac = f - i;
+      if (p >= 1){ i = n - 1; frac = 0; }
+
+      items.forEach((el, k) => {
+        let o = 0, ty = 0;
+        if (k === i){
+          // hold, then dissolve out
+          const t = Math.max(0, Math.min(1, (frac - .62) / .20));
+          o = 1 - t;
+          ty = -t * 18;
+        } else if (k === i + 1){
+          // arrive from just below, after the beat of empty background
+          const t = Math.max(0, Math.min(1, (frac - .82) / .18));
+          o = t;
+          ty = (1 - t) * 18;
+        }
+        el.style.opacity = o.toFixed(3);
+        el.style.transform = 'translateY(' + ty.toFixed(1) + 'px)';
+        el.style.pointerEvents = o > .55 ? 'auto' : 'none';
+        el.inert = o < .5;
+        if (o > .55) el.classList.add('in');
+      });
+    }
+
+    function layout(){
+      const want = innerWidth > 900 && innerHeight > 700 && !mqReduce.matches;
+      if (want && !on){
+        on = true;
+        deck.classList.add('is-deck');
+        deck.style.height = (items.length * 78) + 'vh';
+      } else if (!want && on){
+        on = false;
+        deck.classList.remove('is-deck');
+        deck.style.height = '';
+        items.forEach(el => {
+          el.style.opacity = '';
+          el.style.transform = '';
+          el.style.pointerEvents = '';
+          el.inert = false;
+        });
+      }
+      update();
+    }
+
+    addEventListener('scroll', () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; update(); });
+    }, { passive: true });
+
+    addEventListener('resize', layout);
+    if (mqReduce.addEventListener) mqReduce.addEventListener('change', layout);
+    layout();
+  })();
+
   /* ---------- year ---------- */
   const year = document.getElementById('year');
   if (year) year.textContent = new Date().getFullYear();
