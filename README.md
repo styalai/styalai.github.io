@@ -79,7 +79,7 @@ detail:
   backdrop: { type: "curve", seed: 0 }   // the big faint figure behind the slide
   // or: { type: "arch", blocks: [...] } · { type: "bars", items: [...] }
   // or: { type: "field" } · { type: "boxes" }
-  // or: { type: "perceptron", layers: [2, 3, 1] } (2 inputs -> 3 hidden -> 1 out, dots)
+  // or: { type: "perceptron", layers: [4, 6, 2] } (4 inputs -> 6 hidden -> 2 out, dots)
   // or: { type: "series", data: "LOSS_XLSTM" } (a real curve from assets/loss-data.js)
   // or: { type: "image", src: "…" } (pixels of a chart, blue line only)
   // or: null

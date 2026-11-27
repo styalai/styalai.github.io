@@ -206,9 +206,11 @@
     const out = [];
     const push = (x, y, c) => out.push([x, y, c]);
 
-    const mid = H * .575;
+    const mid = H * .605;
     const x0 = W * .615, x1 = W * .865;
-    const gap = Math.min(H * .135, 118);
+    const widest = Math.max.apply(null, layers);
+    const gap = Math.min(H * .38 / Math.max(1, widest - 1), 78);
+    const rad = Math.max(6, Math.min(12, gap * .2));
 
     const cols = layers.map((n, li) => {
       const x = x0 + (x1 - x0) * (li / (layers.length - 1));
@@ -222,11 +224,11 @@
     });
 
     // weights: dotted lines between consecutive layers
-    const edgeN = 34;
     let edgeCount = 0;
     for (let li = 0; li < cols.length - 1; li++){
       edgeCount += cols[li].length * cols[li + 1].length;
     }
+    const edgeN = Math.max(10, Math.min(34, Math.round(N * .45 / Math.max(1, edgeCount))));
     for (let li = 0; li < cols.length - 1; li++){
       for (const a of cols[li]){
         for (const b of cols[li + 1]){
@@ -254,7 +256,7 @@
     cols.forEach((col, li) => {
       for (const nd of col){
         const last = li === cols.length - 1;
-        disc(nd.x, nd.y, last ? 16 : 12, nd.skipped ? 0 : 1,
+        disc(nd.x, nd.y, last ? rad * 1.35 : rad, nd.skipped ? 0 : 1,
              last ? Math.round(perNode * 1.7) : perNode);
       }
     });
