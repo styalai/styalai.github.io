@@ -14,7 +14,7 @@ const PROJECTS = [
     details: [
       "The mLSTM and sLSTM blocks are written from the paper.",
       "Two articles: one for the math, one for the architecture.",
-      "Validated by training a 3.6M-parameter xLSTM (mLSTM then sLSTM) on TinyShakespeare — 3,000 steps, batch 24, block 124.",
+      "Validated by training a 3.6M-parameter xLSTM (sLSTM then mLSTM) on TinyShakespeare — 3,000 steps, batch 24, block 124.",
       "MIT licensed, 5 forks, and 373 claps on Medium."
     ],
     tags: ["PyTorch", "Architecture", "MIT"],

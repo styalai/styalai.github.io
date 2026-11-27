@@ -2,7 +2,7 @@
 
 Mirrors examples/tinyshakespeare.ipynb: 164-dim embeddings, block 124, batch 24,
 AdamW 3e-4, 3000 steps. --config picks the blocks, exactly like the README:
-'m' for one mLSTM block, 'ms' for an xLSTM (mLSTM then sLSTM). Writes the
+'m' for one mLSTM block, 'sm' for an xLSTM (sLSTM then mLSTM). Writes the
 measured train/val cross-entropy to loss.json, which is what the site plots.
 
     pip install torch
@@ -22,7 +22,7 @@ p = argparse.ArgumentParser()
 p.add_argument("--steps", type=int, default=3000)
 p.add_argument("--eval-every", type=int, default=100)
 p.add_argument("--out", default="loss.json")
-p.add_argument("--config", default="ms", help="block stack, e.g. m or ms")
+p.add_argument("--config", default="sm", help="block stack, e.g. m or ms")
 args = p.parse_args()
 
 torch.manual_seed(1337)
