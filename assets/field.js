@@ -261,7 +261,7 @@
   function chartFrame(){
     const reg = figureRegion();
     const scale = reg.w;
-    const top = reg.y + 96;   // clear the metrics block above
+    const top = reg.y + 58;   // sit just under the metrics block
     return {
       x0: reg.x + .105 * scale,
       x1: reg.x + .965 * scale,
