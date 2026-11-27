@@ -69,18 +69,18 @@ const PROJECTS = [
     title: "Luciole-115M",
     year: "2025",
     desc:
-      "A LLaMA-3-architecture model pretrained from random initialisation on 2.9B tokens " +
-      "of filtered French data.",
+      "A LLaMA-3-architecture model pretrained from scratch on 3B tokens of highly " +
+      "filtered English data.",
     details: [
       "LLaMA-3 architecture, 115M parameters, no pretrained initialisation.",
-      "2.9B tokens of filtered French text from LucioleData-2M.",
+      "3B tokens of highly filtered English text.",
       "Evaluated across HellaSwag, ARC-easy, PIQA, MMLU, CommonsenseQA, WinoGrande, OpenBookQA and GSM8K.",
       "GSM8K sits at 0.0 — near random, which is the expected behaviour at this scale."
     ],
-    tags: ["From scratch", "2.9B tokens", "French"],
+    tags: ["From scratch", "3B tokens", "English"],
     metrics: [
       { v: "115M", l: "parameters" },
-      { v: "2.9B", l: "tokens" },
+      { v: "3B", l: "tokens" },
       { v: "52.8", l: "ARC-easy" }
     ],
     links: [

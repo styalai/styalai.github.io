@@ -69,7 +69,7 @@ detail:
   tags: ["LLM", "Pretraining"],
   metrics: [                       // right column, big numbers
     { v: "115M", l: "parameters" },
-    { v: "2.9B", l: "tokens" }
+    { v: "3B", l: "tokens" }
   ],
   links: [{ label: "GitHub", href: "https://…" }],
   visual: { type: "loss", seed: 0, caption: "train loss" },
