@@ -95,7 +95,7 @@
     clock.textContent = new Date().toLocaleTimeString('en-GB', {
       hour12: false,
       timeZone: 'Europe/Paris'
-    }) + ' · Paris';
+    });
   }
   tick();
   setInterval(tick, 1000);
