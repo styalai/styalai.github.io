@@ -47,7 +47,8 @@ const PROJECTS = [
       "Liquid Efficient Foundation Model, derived from LiquidAI/LFM3-1.7B with both changes trained in.",
       "The gate acts like a router for the up projection, and the up projection acts like a router for the down projection.",
       "Vocabulary cut from 128,000 to 65,536 tokens, another 7.4% fewer parameters.",
-      "1.19x faster on CUDA and 1.22x on Metal in batch-1 decode at Q8_0; it costs +6.8% bits/byte against the dense control.",
+      "1.19x faster on CUDA and 1.22x on Metal in batch-1 decode at Q8_0.",
+      "It costs only +6.8% bits/byte against the dense control.",
       "Runs through the leffm-llamacpp fork, or directly in transformers with the bf16 weights."
     ],
     tags: ["LLM", "Efficiency", "Sparse FFN"],
