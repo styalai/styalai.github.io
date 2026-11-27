@@ -256,7 +256,7 @@
     cols.forEach((col, li) => {
       for (const nd of col){
         const last = li === cols.length - 1;
-        disc(nd.x, nd.y, last ? rad * 1.35 : rad, nd.skipped ? 0 : 1,
+        disc(nd.x, nd.y, last ? rad * 1.35 : rad, last ? 1 : 0,
              last ? Math.round(perNode * 1.7) : perNode);
       }
     });
