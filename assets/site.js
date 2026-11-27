@@ -3,7 +3,11 @@
    ========================================================================== */
 
 (() => {
-  /* ---------- loss sparkline ---------- */
+  /* ---------- helpers ---------- */
+  function slug(s){
+    return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+
   function rng(seed){
     return function(){
       seed |= 0;
@@ -14,45 +18,95 @@
     };
   }
 
-  function sparkline(seed){
+  /* ---------- loss curve ---------- */
+  function sparkline(seed, W, H){
     const r = rng(seed * 977 + 13);
-    const n = 46;
-    const min = 1.0, max = 4.6, W = 100, H = 38;
+    const n = 64;
+    const min = 1.0, max = 4.6;
     let d = '';
     for (let i = 0; i < n; i++){
       const t = i / (n - 1);
       const y = 4.45 - 3.05 * Math.pow(t, .42) + (r() - .5) * .42 * (1 - t * .7);
-      const py = H - ((y - min) / (max - min)) * (H - 4) - 2;
+      const py = H - ((y - min) / (max - min)) * (H - 6) - 3;
       d += (i ? 'L' : 'M') + (t * W).toFixed(1) + ' ' + py.toFixed(1);
     }
-    return '<svg class="spark" viewBox="0 0 100 38" preserveAspectRatio="none" aria-hidden="true">' +
-      '<path d="' + d + ' L100 38 L0 38 Z" fill="rgba(255,75,62,.07)"/>' +
+    return '<svg class="p-spark" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="' + d + ' L' + W + ' ' + H + ' L0 ' + H + ' Z" fill="rgba(255,75,62,.07)"/>' +
       '<path d="' + d + '" fill="none" stroke="#FF4B3E" stroke-width="1" vector-effect="non-scaling-stroke"/>' +
       '</svg>';
   }
 
+  /* ---------- project visual ---------- */
+  function visual(v){
+    if (!v) return '';
+    if (v.type === 'loss'){
+      return '<figure class="p-figure">' + sparkline(v.seed, 460, 150) +
+        (v.caption ? '<figcaption>' + v.caption + '</figcaption>' : '') + '</figure>';
+    }
+    if (v.type === 'bench'){
+      return '<div class="p-bench">' + v.items.map(i =>
+        '<div class="bench-row">' +
+          '<span class="bench-l">' + i.l + '</span>' +
+          '<span class="bench-t"><span class="b-fill" style="--w:' + i.v + '%"></span></span>' +
+          '<span class="bench-v">' + i.v.toFixed(1) + '</span>' +
+        '</div>').join('') +
+        (v.caption ? '<p class="p-cap">' + v.caption + '</p>' : '') +
+        '</div>';
+    }
+    return '';
+  }
+
   /* ---------- projects ---------- */
-  const rows = document.getElementById('rows');
-  if (rows && typeof PROJECTS !== 'undefined'){
-    rows.innerHTML = PROJECTS.map((p, i) => {
+  const list = document.getElementById('projects');
+  if (list && typeof PROJECTS !== 'undefined'){
+    list.innerHTML = PROJECTS.map((p, i) => {
       const n = String(i + 1).padStart(2, '0');
       const links = p.links.map(l =>
         '<a href="' + l.href + '"' + (l.href.startsWith('http') ? ' target="_blank" rel="noopener"' : '') + '>' +
-        l.label + '</a>'
-      ).join('');
+        l.label + '</a>').join('');
+      const details = p.details && p.details.length
+        ? '<ul class="p-details">' + p.details.map(d => '<li>' + d + '</li>').join('') + '</ul>'
+        : '';
+      const metrics = p.metrics && p.metrics.length
+        ? '<dl class="p-metrics">' + p.metrics.map(m =>
+            '<div><dt>' + m.l + '</dt><dd>' + m.v + '</dd></div>').join('') + '</dl>'
+        : '';
+
       return `
-        <article class="row">
-          <span class="row-idx">${n}</span>
-          <div>
-            <div class="row-title">${p.title}</div>
-            <p class="row-desc">${p.desc}</p>
-            <div class="row-tags">${p.tags.map(t => '<span class="tag">' + t + '</span>').join('')}</div>
-            <div class="row-links">${links}</div>
+        <article class="project" id="${slug(p.title)}">
+          <header class="p-head">
+            <span class="p-num">${n}</span>
+            <h3>${p.title}</h3>
+            <span class="p-year">${p.year || ''}</span>
+          </header>
+          <div class="p-body">
+            <div class="p-main">
+              <p class="p-desc">${p.desc}</p>
+              ${details}
+              <div class="p-tags">${p.tags.map(t => '<span class="tag">' + t + '</span>').join('')}</div>
+              <div class="p-links">${links}</div>
+            </div>
+            <aside class="p-side">
+              ${metrics}
+              ${visual(p.visual)}
+            </aside>
           </div>
-          <div class="row-metrics">${p.metrics.map(m => '<span>' + m + '</span>').join('')}</div>
-          ${p.spark === undefined ? '' : sparkline(p.spark)}
         </article>`;
     }).join('');
+
+    // reveal each project as it enters: bars grow from zero
+    if ('IntersectionObserver' in window){
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(e => {
+          if (!e.isIntersecting) return;
+          e.target.classList.add('in');
+          io.unobserve(e.target);
+        });
+      }, { threshold: .18 });
+      list.querySelectorAll('.project').forEach(el => io.observe(el));
+    } else {
+      list.querySelectorAll('.project').forEach(el => el.classList.add('in'));
+    }
   }
 
   /* ---------- papers ---------- */

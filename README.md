@@ -52,18 +52,36 @@ settings — add the domain, and GitHub writes a `CNAME` file. Nothing in the co
 
 ## Add a project
 
-Copy a block in `assets/data.js`:
+Copy a block in `assets/data.js`. Each project is a full section, so there is room for
+detail:
 
 ```js
 {
   title: "Project name",
-  metrics: ["115M params", "2.9B tokens"],   // right column, short
+  year: "2026",
   desc: "One or two sentences — what it is and what is notable.",
+  details: [                       // bullet list under the description
+    "What you actually did.",
+    "A number worth knowing.",
+    "Something that shows rigour: what failed, what was surprising."
+  ],
   tags: ["LLM", "Pretraining"],
+  metrics: [                       // right column, big numbers
+    { v: "115M", l: "parameters" },
+    { v: "2.9B", l: "tokens" }
+  ],
   links: [{ label: "GitHub", href: "https://…" }],
-  spark: 2                                    // optional: loss-curve seed
+  visual: { type: "loss", seed: 0, caption: "train loss" }
+  // or: visual: { type: "bench", caption: "Zero-shot", items: [{ l: "PIQA", v: 58.6 }] }
+  // or: visual: null
 }
 ```
+
+Every field except `title` and `desc` is optional — the layout collapses cleanly when a
+project has no metrics or no figure.
+
+Each project also gets an anchor (`#luciole-115m`, `#xlstm-pytorch`, …) so you can link
+straight to it.
 
 ## Add a paper
 

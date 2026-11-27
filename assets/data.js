@@ -7,13 +7,22 @@
 const PROJECTS = [
   {
     title: "xLSTM-pytorch",
-    // shown on the right, one line each
-    metrics: ["71 ★", "149 commits", "18M params"],
+    year: "2024",
     desc:
       "An easy-to-use, efficient PyTorch implementation of xLSTM — the mLSTM and sLSTM " +
-      "blocks built directly from the paper, packaged as a pip-installable module and " +
-      "validated by training an 18M-parameter model on TinyShakespeare.",
+      "blocks built directly from the paper, packaged as a pip-installable module.",
+    details: [
+      "The mLSTM and sLSTM blocks are written from the paper, matrix memory and exponential gating included.",
+      "Installable in one line: pip install git+https://github.com/styalai/xLSTM-pytorch.",
+      "Validated by training an 18M-parameter mLSTM on TinyShakespeare — the curve on the right is that run.",
+      "MIT licensed, 149 commits, 5 forks."
+    ],
     tags: ["PyTorch", "Architecture", "MIT"],
+    metrics: [
+      { v: "71", l: "GitHub stars" },
+      { v: "149", l: "commits" },
+      { v: "18M", l: "params trained" }
+    ],
     links: [
       { label: "GitHub", href: "https://github.com/styalai/xLSTM-pytorch" },
       {
@@ -25,49 +34,81 @@ const PROJECTS = [
         href: "https://medium.com/@arthur.lagacherie/implement-the-xlstm-paper-from-scratch-with-pytorch-3a2a4ddb4f94"
       }
     ],
-    // hand-drawn loss curve seed; omit to hide the sparkline
-    spark: 0
+    visual: { type: "loss", seed: 0, caption: "mLSTM · TinyShakespeare · train loss over 6k steps" }
   },
   {
     title: "LeFFM-1.7B",
-    metrics: ["1.7B params", "Hugging Face"],
-    // TODO(arthur): what does LeFFM stand for, and what was it trained on?
+    year: "2026",
     desc:
       "A 1.7B-parameter language model trained end to end and released openly on the " +
-      "Hugging Face Hub — weights, tokenizer and generation config ready to load with " +
-      "transformers.",
+      "Hugging Face Hub.",
+    details: [
+      "1.7B parameters, trained end to end.",
+      "Weights, tokenizer and generation config published on the Hub.",
+      "Loadable with transformers in a few lines."
+    ],
     tags: ["LLM", "Pretraining", "Open weights"],
+    metrics: [
+      { v: "1.7B", l: "parameters" },
+      { v: "2026", l: "released" }
+    ],
     links: [
       { label: "Model card", href: "https://huggingface.co/styal/leffm-1.7b" }
     ],
-    spark: 1
+    visual: null
   },
   {
     title: "Luciole-115M",
-    metrics: ["115M params", "2.9B tokens", "ARC 52.8"],
+    year: "2025",
     desc:
       "A LLaMA-3-architecture model pretrained from random initialisation on 2.9B tokens " +
-      "of filtered French data (LucioleData-2M), with a benchmark harness for the standard " +
-      "evaluation suite.",
+      "of filtered French data.",
+    details: [
+      "LLaMA-3 architecture, 115M parameters, no pretrained initialisation.",
+      "2.9B tokens of filtered French text from LucioleData-2M.",
+      "Evaluated across HellaSwag, ARC-easy, PIQA, MMLU, CommonsenseQA, WinoGrande, OpenBookQA and GSM8K.",
+      "GSM8K sits at 0.0 — near random, which is the expected behaviour at this scale."
+    ],
     tags: ["From scratch", "2.9B tokens", "French"],
+    metrics: [
+      { v: "115M", l: "parameters" },
+      { v: "2.9B", l: "tokens" },
+      { v: "52.8", l: "ARC-easy" }
+    ],
     links: [
       { label: "Model card", href: "https://huggingface.co/styal/Luciole-115M" },
       { label: "Dataset", href: "https://huggingface.co/datasets/styal/LucioleData-2M" }
     ],
-    spark: 2
+    visual: {
+      type: "bench",
+      caption: "Zero-shot scores, Luciole-115M",
+      items: [
+        { l: "HellaSwag", v: 27.3 },
+        { l: "ARC-easy", v: 52.8 },
+        { l: "PIQA", v: 58.6 },
+        { l: "MMLU", v: 23.1 },
+        { l: "CommonsenseQA", v: 19.7 },
+        { l: "WinoGrande", v: 51.4 },
+        { l: "OpenBookQA", v: 18.0 }
+      ]
+    }
   },
   {
     title: "Minecraft player detection",
-    metrics: ["Real-time", "Video"],
+    year: "2025",
     // TODO(arthur): method (YOLO / RT-DETR?), dataset size, mAP, demo link
     desc:
       "A real-time computer-vision pipeline that finds players inside Minecraft gameplay " +
-      "footage — dataset construction, training, and inference running over video.",
+      "footage.",
+    details: [
+      "Dataset construction, model training and inference over video."
+    ],
     tags: ["Computer vision", "Detection"],
+    metrics: [],
     links: [
       { label: "Code", href: "https://github.com/styalai" }
     ],
-    spark: 3
+    visual: null
   }
 ];
 
