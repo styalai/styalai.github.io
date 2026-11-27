@@ -254,6 +254,8 @@
   const imageCache = {};
   const imageShapes = [];
 
+  let figMeta = null;   // frame + data ranges of the last drawn image figure
+
   function mapImage(src){
     const entry = imageCache[src];
     if (!entry || !entry.norm) return null;
@@ -279,10 +281,31 @@
       out.push([x, y, 0]);
     }
 
+    // curve bounds inside the source image
+    let nx0 = 1, nx1 = 0, ny0 = 1, ny1 = 0;
+    for (const p of entry.norm){
+      if (p[0] < nx0) nx0 = p[0];
+      if (p[0] > nx1) nx1 = p[0];
+      if (p[1] < ny0) ny0 = p[1];
+      if (p[1] > ny1) ny1 = p[1];
+    }
+
+    // axis calibration read off the source chart
+    const lossAt = ny => 4.10 - 3.45 * (ny - .035);
+    const iterAt = nx => (nx - .147) * 42.7;
+
+    const lMax = lossAt(ny0), lMin = lossAt(ny1);
+    const iMin = iterAt(nx0), iMax = iterAt(nx1);
+    figMeta = { fx0, fx1, fy0, fy1, lMin, lMax, iMin, iMax };
+
+    const pad = fh * .06;
+    figMeta.pad = pad;
     const curveN = N - frameN;
     for (let i = 0; i < curveN; i++){
       const p = entry.norm[Math.floor(i * entry.norm.length / curveN)];
-      out.push([reg.x + p[0] * scale, top + p[1] * scale, 1]);
+      const x = fx0 + ((p[0] - nx0) / (nx1 - nx0)) * fw;
+      const y = fy0 + pad + ((p[1] - ny0) / (ny1 - ny0)) * (fh - pad * 2);
+      out.push([x, y, 1]);
     }
 
     return out;
@@ -451,6 +474,34 @@
     requestAnimationFrame(tick);
   }
 
+  function drawAxis(){
+    if (!figMeta) return;
+    const { fx0, fx1, fy0, fy1, pad, lMin, lMax, iMin, iMax } = figMeta;
+    const py0 = fy0 + pad, py1 = fy1 - pad;
+
+    ctx.font = '9px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.fillStyle = 'rgba(226,231,240,.45)';
+
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    const span = lMax - lMin;
+    const nice = [1, .5, .25, .2, .1, .05];
+    const stepY = nice.find(s => span / s >= 3 && span / s <= 6) || .5;
+    const digits = (String(stepY).split('.')[1] || '').length;
+    for (let v = Math.ceil(lMin / stepY) * stepY; v <= lMax + .001; v += stepY){
+      const y = py1 - ((v - lMin) / (lMax - lMin)) * (py1 - py0);
+      if (y < fy0 - 4 || y > fy1 + 4) continue;
+      ctx.fillText(v.toFixed(digits), fx0 - 8, y);
+    }
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for (let v = Math.ceil(iMin / 5) * 5; v <= iMax + .001; v += 5){
+      const x = fx0 + ((v - iMin) / (iMax - iMin)) * (fx1 - fx0);
+      ctx.fillText(String(v), x, fy1 + 10);
+    }
+  }
+
   function tick(now){
     const keep = draw(now);
     if (!keep){ running = false; return; }
@@ -571,6 +622,17 @@
       ctx.fillStyle = 'rgba(255,75,62,.85)';
       ctx.fill(redPath);
       ctx.globalAlpha = 1;
+    }
+
+    // axis numbers of the image figure, as text
+    const imgIdx = imageShapes.length ? imageShapes[0].index : -1;
+    if (figMeta && alpha > .01 && imgIdx >= 0 && (a === imgIdx || b === imgIdx)){
+      const on = a === imgIdx ? 1 - t : t;
+      if (on > .02){
+        ctx.globalAlpha = alpha * on;
+        drawAxis();
+        ctx.globalAlpha = 1;
+      }
     }
 
     if (live && ripples.length){
