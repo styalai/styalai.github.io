@@ -38,14 +38,15 @@ const PROJECTS = [
     backdrop: { type: "series", data: "LOSS_XLSTM" }
   },
   {
-    title: "LeFFM-1.7B",
+    title: "LEFFM-1.7B",
     year: "2026",
     desc:
       "A 1.7B-parameter language model built for cheaper decoding: a cascade FFN that " +
       "computes only the most useful units per token, plus a smaller vocabulary.",
     details: [
+      "The gate acts like a router for the up projection, and the up projection acts like a router for the down projection.",
       "Liquid Efficient Foundation Model, derived from LiquidAI/LFM3-1.7B with both changes trained in.",
-      "Cascade FFN: the gate reads all 7,680 units, then only 5,120 rows and 2,304 columns are computed — 65.6% of dense FLOPs.",
+      "It reads all 7,680 units, then computes only 5,120 rows and 2,304 columns — 65.6% of dense FLOPs.",
       "Vocabulary cut from 128,000 to 65,536 tokens, another 7.4% fewer parameters.",
       "1.19x faster on CUDA and 1.22x on Metal in batch-1 decode at Q8_0; it costs +6.8% bits/byte against the dense control.",
       "Runs through the leffm-llamacpp fork, or directly in transformers with the bf16 weights."
@@ -54,6 +55,7 @@ const PROJECTS = [
     metrics: [
       { v: "1.7B", l: "parameters" },
       { v: "65.6%", l: "dense FLOPs" },
+      { v: "−30%", l: "FLOPs / token" },
       { v: "1.22x", l: "faster, Metal" }
     ],
     links: [
