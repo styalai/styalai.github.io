@@ -23,11 +23,6 @@
   let cx = [], cy = [];     // current particle positions
   let jit = [];             // per-particle speed factor
   let heat = [];            // how strongly the cursor is stirring each point
-  let stuck = [], ang = [];  // dots captured onto the ring, and their angle
-  let ringCount = 0;
-  const RING = SMALL ? 62 : 88;      // radius of the ring around the cursor
-  const RING_R = SMALL ? 108 : 142;  // how far away a dot can be captured
-  const RING_MAX = SMALL ? 62 : 96;  // how many dots fit on the ring
 
   let pointer = { x: -1e4, y: -1e4, active: false, down: false };
   let ripples = [];
@@ -232,9 +227,6 @@
     cy = new Array(N);
     jit = new Array(N);
     heat = new Array(N).fill(0);
-    stuck = new Array(N).fill(0);
-    ang = new Array(N).fill(0);
-    ringCount = 0;
     for (let i = 0; i < N; i++){
       cx[i] = shapes[0][i][0];
       cy[i] = shapes[0][i][1];
@@ -375,9 +367,8 @@
       const ty = A[i][1] + (B[i][1] - A[i][1]) * t;
 
       const k = jit[i];
-      const held = stuck[i] && live;
-      let x = held ? cx[i] : cx[i] + (tx - cx[i]) * k;
-      let y = held ? cy[i] : cy[i] + (ty - cy[i]) * k;
+      let x = cx[i] + (tx - cx[i]) * k;
+      let y = cy[i] + (ty - cy[i]) * k;
       let stirred = 0;
 
       if (live){
@@ -385,25 +376,25 @@
         const dy = y - pointer.y;
         const d = Math.hypot(dx, dy) || 1;
 
-        // capture onto the ring, keeping each dot's own angle
-        if (!stuck[i] && d < RING_R && ringCount < RING_MAX){
-          stuck[i] = 1;
-          ang[i] = Math.atan2(dy, dx);
-          ringCount++;
+        if (d < R){
+          // black hole: the dot is pulled in and keeps falling each frame
+          const e = Math.pow(1 - d / R, 2);
+          const targetDist = Math.max(9, d * (1 - e * (pointer.down ? .72 : .55)));
+          const ang = Math.atan2(dy, dx) + e * (pointer.down ? .9 : .5);
+          x = pointer.x + Math.cos(ang) * targetDist;
+          y = pointer.y + Math.sin(ang) * targetDist;
+          stirred = Math.pow(1 - d / R, .55);
         }
 
-        if (stuck[i]){
-          const rx = pointer.x + Math.cos(ang[i]) * RING;
-          const ry = pointer.y + Math.sin(ang[i]) * RING;
-          x += (rx - x) * .2;
-          y += (ry - y) * .2;
-          stirred = 1;
-        } else if (d < R){
-          stirred = Math.pow(1 - d / R, .55) * .7;
+        for (const rp of ripples){
+          const rd = Math.hypot(x - rp.x, y - rp.y) || 1;
+          const dd = Math.abs(rd - (24 + rp.t * .55));
+          if (dd < 64){
+            const f = (1 - dd / 64) * (1 - rp.t / 2000) * 26;
+            x += ((x - rp.x) / rd) * f;
+            y += ((y - rp.y) / rd) * f;
+          }
         }
-      } else if (stuck[i]){
-        stuck[i] = 0;
-        ringCount--;
       }
 
       heat[i] += (stirred - heat[i]) * (stirred > heat[i] ? .18 : .08);
@@ -411,8 +402,8 @@
       cx[i] = x;
       cy[i] = y;
 
-      const r = 1.35 + (stuck[i] ? .5 : heat[i] * .4);
-      if (red || stuck[i]){
+      const r = 1.35 + heat[i] * .45;
+      if (red || heat[i] > .62){
         redPath.moveTo(x + r, y);
         redPath.arc(x, y, r, 0, TAU);
       } else if (heat[i] > .22){
