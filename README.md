@@ -81,7 +81,8 @@ Medium links use `kind: "Medium · 2024"` and an absolute `https://` href.
 
 - Accent `#FF4B3E`, base `#0B0A0A` — the base is warmed slightly so the red reads as chosen,
   not as an error state.
-- The background is a halftone lattice (27 px) that warps under the cursor, ripples on click,
-  and collapses into a horizon line as you scroll past the hero.
+- The background is a halftone lattice (27 px) that warps under the cursor and ripples on
+  click. On scroll it evaporates: a wave leaves from the bottom, each dot lifts, shrinks and
+  dies, and the page ends up completely clean — no ghost of the field behind the work.
 - Everything respects `prefers-reduced-motion`, and the render loop stops when the field is
   off-screen so the page doesn't burn CPU in a background tab.

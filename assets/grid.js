@@ -1,7 +1,7 @@
 /* ==========================================================================
    Halftone field
-   A regular lattice of dots that pinches and swirls under the cursor.
-   Canvas 2D only, no dependencies. Respects prefers-reduced-motion.
+   A regular lattice of dots that warps under the cursor and, on scroll,
+   tilts away into depth and dissolves. Canvas 2D, no dependencies.
    ========================================================================== */
 
 (() => {
@@ -13,19 +13,26 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SMALL = innerWidth < 700;
 
-  const SP = SMALL ? 24 : 27;      // grid spacing
-  const R = SMALL ? 170 : 250;     // cursor influence radius
+  const SP = SMALL ? 24 : 27;    // grid spacing
+  const R = SMALL ? 170 : 250;   // cursor influence radius
+  const TAU = Math.PI * 2;
 
   let W = 0, H = 0, DPR = 1;
   let dots = [];
-  let collapse = 0, collapseTarget = 0;
-  let fade = 1, fadeTarget = 1;
+
+  let scrollP = 0;               // smoothed 0..1
+  let scrollTarget = 0;
+
   let running = false;
   let last = 0;
 
   const pointer = { x: -1e4, y: -1e4, active: false, down: false };
   const ripples = [];
-  const buckets = [[], [], [], []];
+
+  // at rest: buckets by warp intensity. while scrolling: buckets by dissolve life.
+  const restBuckets = [[], [], [], []];
+  const LV = 8;
+  const fadeBuckets = Array.from({ length: LV }, () => []);
 
   const STYLE = [
     { c: 'rgba(226,231,240,.22)', r: 1.7 },
@@ -33,12 +40,16 @@
     { c: 'rgba(255,75,62,.52)', r: 2.4 },
     { c: 'rgba(255,75,62,.85)', r: 2.9 }
   ];
-
   function build(){
     dots = [];
     for (let y = SP * .5; y < H + SP; y += SP){
       for (let x = SP * .5; x < W + SP; x += SP){
-        dots.push({ x, y, ox: 0, oy: 0 });
+        dots.push({
+          x, y,
+          ox: 0, oy: 0,
+          // per-dot phase so the dissolve is a sweep, not a dimmer
+          ph: Math.random()
+        });
       }
     }
     if (readout){
@@ -60,9 +71,10 @@
   }
 
   function onScroll(){
-    const y = scrollY;
-    collapseTarget = Math.min(1, Math.max(0, (y - H * .55) / (H * .55)));
-    fadeTarget = Math.min(1, Math.max(0, (y - H * .75) / (H * .55)));
+    // starts almost immediately, complete after roughly one viewport
+    const from = H * .08;
+    const span = H * .92;
+    scrollTarget = Math.min(1, Math.max(0, (scrollY - from) / span));
     start();
   }
 
@@ -74,8 +86,7 @@
   }
 
   function tick(now){
-    const keepGoing = draw(now);
-    if (!keepGoing){
+    if (!draw(now)){
       running = false;
       return;
     }
@@ -86,13 +97,12 @@
     const dt = Math.min(40, now - last || 16);
     last = now;
 
-    collapse += (collapseTarget - collapse) * .06;
-    fade += (fadeTarget - fade) * .06;
+    scrollP += (scrollTarget - scrollP) * .08;
+    if (Math.abs(scrollTarget - scrollP) < .0015) scrollP = scrollTarget;
 
-    const live = pointer.active && collapse < .05 && !reduced;
-    const cy = H * .52;
-    const bandW = W * .82;
-    const bandX = (W - bandW) / 2;
+    // ease out: the field commits to leaving as soon as you scroll
+    const p = 1 - Math.pow(1 - scrollP, 2.2);
+    const live = pointer.active && p < .001 && !reduced;
 
     ctx.clearRect(0, 0, W, H);
 
@@ -101,7 +111,8 @@
       if (ripples[i].t > 2000) ripples.splice(i, 1);
     }
 
-    for (let k = 0; k < 4; k++) buckets[k].length = 0;
+    for (let k = 0; k < 4; k++) restBuckets[k].length = 0;
+    for (let k = 0; k < LV; k++) fadeBuckets[k].length = 0;
 
     for (const d of dots){
       let tox = 0, toy = 0, mag = 0;
@@ -138,47 +149,70 @@
 
       const bx = d.x + d.ox;
       const by = d.y + d.oy;
-      const tx = bandX + (d.x / W) * bandW;
-      const ty = cy + ((d.y / H) - .5) * 9;
-      const px = bx + (tx - bx) * collapse;
-      const py = by + (ty - by) * collapse;
 
-      buckets[Math.min(3, (mag * 4) | 0)].push(px, py);
+      if (p < .0005){
+        restBuckets[Math.min(3, (mag * 4) | 0)].push(bx, by);
+      } else {
+        // evaporate: a wave leaves from the bottom, each dot lifts, shrinks, dies
+        const delay = (1 - d.y / H) * .45 + d.ph * .08;
+        const life = Math.min(1, Math.max(0, (p - delay) / (1 - delay)));
+        if (life >= .995) continue;
+        const px = bx + (d.ph - .5) * life * 26;
+        const py = by - life * 70;
+        fadeBuckets[Math.min(LV - 1, (life * LV) | 0)].push(px, py);
+      }
     }
 
-    const dim = 1 - fade * .85;
-
+    /* ---- at rest: full lattice + warp highlight ---- */
     for (let k = 0; k < 4; k++){
-      const arr = buckets[k];
-      if (!arr.length || dim <= .02) continue;
+      const arr = restBuckets[k];
+      if (!arr.length) continue;
+      const r = STYLE[k].r;
       ctx.beginPath();
-      const base = STYLE[k].r * (1 - collapse * .35);
-      const r = Math.max(.4, base);
       for (let i = 0; i < arr.length; i += 2){
         ctx.moveTo(arr[i] + r, arr[i + 1]);
-        ctx.arc(arr[i], arr[i + 1], r, 0, Math.PI * 2);
+        ctx.arc(arr[i], arr[i + 1], r, 0, TAU);
       }
-      ctx.globalAlpha = dim;
-      ctx.fillStyle = k === 0
-        ? 'rgba(226,231,240,' + (.22 * (1 - fade)).toFixed(3) + ')'
-        : STYLE[k].c;
+      ctx.fillStyle = STYLE[k].c;
       ctx.fill();
-      ctx.globalAlpha = 1;
     }
 
-    for (const rp of ripples){
-      const radius = 24 + rp.t * .55;
-      const a = Math.max(0, 1 - rp.t / 2000) * .18 * (1 - fade);
-      if (a < .01) continue;
-      ctx.strokeStyle = 'rgba(255,75,62,' + a.toFixed(3) + ')';
-      ctx.lineWidth = 1;
+    /* ---- scrolling: the field evaporates ---- */
+    for (let k = 0; k < LV; k++){
+      const arr = fadeBuckets[k];
+      if (!arr.length) continue;
+      const life = (k + .5) / LV;
+      const r = Math.max(.35, 1.7 * (1 - life * .85));
+      const a = .22 * Math.pow(1 - life, .6);
+      if (a < .004) continue;
       ctx.beginPath();
-      ctx.arc(rp.x, rp.y, radius, 0, Math.PI * 2);
-      ctx.stroke();
+      for (let i = 0; i < arr.length; i += 2){
+        ctx.moveTo(arr[i] + r, arr[i + 1]);
+        ctx.arc(arr[i], arr[i + 1], r, 0, TAU);
+      }
+      ctx.fillStyle = 'rgba(226,231,240,' + a.toFixed(3) + ')';
+      ctx.fill();
     }
 
-    // keep animating while something is moving on screen
-    return !reduced && (live || ripples.length > 0 || fade < .98 || Math.abs(collapseTarget - collapse) > .002);
+    /* ---- click ripple ---- */
+    if (p < .3){
+      for (const rp of ripples){
+        const radius = 24 + rp.t * .55;
+        const a = Math.max(0, 1 - rp.t / 2000) * .18 * (1 - p * 3);
+        if (a < .01) continue;
+        ctx.strokeStyle = 'rgba(255,75,62,' + a.toFixed(3) + ')';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(rp.x, rp.y, radius, 0, TAU);
+        ctx.stroke();
+      }
+    }
+
+    return !reduced && (
+      live ||
+      ripples.length > 0 ||
+      Math.abs(scrollTarget - scrollP) > .002
+    );
   }
 
   /* ---------- input ---------- */
@@ -194,7 +228,7 @@
     pointer.y = e.clientY;
     pointer.active = true;
     pointer.down = true;
-    if (collapse < .05){
+    if (scrollP < .02){
       ripples.push({ x: e.clientX, y: e.clientY, t: 0 });
       if (ripples.length > 3) ripples.shift();
     }
@@ -208,10 +242,10 @@
 
   addEventListener('scroll', onScroll, { passive: true });
 
-  let rafId = 0;
+  let resizeRaf = 0;
   addEventListener('resize', () => {
-    cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(resize);
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(resize);
   });
 
   /* ---------- boot ---------- */
