@@ -689,9 +689,9 @@
       ctx.globalAlpha = alpha;
       ctx.fillStyle = 'rgba(226,231,240,.30)';
       ctx.fill(whitePath);
-      ctx.fillStyle = 'rgba(255,96,82,.7)';
+      ctx.fillStyle = 'rgba(255,75,62,.45)';
       ctx.fill(warmPath);
-      ctx.fillStyle = 'rgba(255,75,62,.85)';
+      ctx.fillStyle = 'rgba(255,75,62,1)';
       ctx.fill(redPath);
       ctx.globalAlpha = 1;
     }
