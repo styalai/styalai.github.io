@@ -211,6 +211,7 @@ section{max-width:1200px; margin:0 auto; padding:0 34px}
 }
 
 .p-figure{margin:0}
+.p-img{display:block; width:100%; height:auto; border:1px solid var(--line); border-radius:2px; opacity:.95}
 .p-spark{display:block; width:100%; height:auto}
 .p-figure figcaption, .p-cap{
   margin:12px 0 0; padding-top:10px; border-top:1px solid var(--line);

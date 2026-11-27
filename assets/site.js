@@ -55,6 +55,10 @@
 
   function visual(v){
     if (!v) return '';
+    if (v.type === 'image'){
+      return '<figure class="p-figure"><img class="p-img" src="' + v.src + '" alt="' + (v.caption || '') + '" loading="lazy">' +
+        (v.caption ? '<figcaption>' + v.caption + '</figcaption>' : '') + '</figure>';
+    }
     if (v.type === 'loss'){
       return '<figure class="p-figure">' + sparkline(v.seed, 460, 150) +
         (v.caption ? '<figcaption>' + v.caption + '</figcaption>' : '') + '</figure>';

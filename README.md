@@ -77,7 +77,9 @@ detail:
   // or: visual: null
   backdrop: { type: "curve", seed: 0 }   // the big faint figure behind the slide
   // or: { type: "arch", blocks: [...] } · { type: "bars", items: [...] }
-  // or: { type: "field" } · { type: "boxes" } · null
+  // or: { type: "field" } · { type: "boxes" } · { type: "mlp", hidden: 12, active: 4 }
+  // or: { type: "image", src: "assets/loss-xlstm.png" } (blue curve pixels, real data)
+  // or: null
 }
 ```
 

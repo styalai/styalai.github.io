@@ -170,8 +170,7 @@
   }
 
   function fieldShape(spec, N){
-    const r = rng(21);
-    const rows = 11;
+    const r = rng(21);    const rows = 11;
     const top = H * .44;
     const step = (H * .42) / rows;
     const segs = [];
@@ -200,6 +199,114 @@
     return out.slice(0, N);
   }
 
+  /* ---------- sparse MLP: some units computed (red), most skipped (grey) ---------- */
+  function mlpShape(spec, N){
+    const hidden = spec.hidden || 12;
+    const active = spec.active || 4;
+    const layers = [
+      { n: 4, x: .58 },
+      { n: hidden, x: .72 },
+      { n: 4, x: .86 },
+      { n: 2, x: .96 }
+    ];
+
+    const mid = H * .58;
+    const step = Math.min(H * .46 / hidden, 30);
+    const nodes = [];
+
+    layers.forEach((L, li) => {
+      const col = [];
+      for (let i = 0; i < L.n; i++){
+        const y = mid + (i - (L.n - 1) / 2) * step;
+        const isHidden = li === 1;
+        const on = isHidden ? (i % Math.ceil(hidden / active) === 0) : true;
+        col.push({ x: W * L.x, y, on, hidden: isHidden });
+      }
+      nodes.push(col);
+    });
+
+    const out = [];
+    const push = (x, y, c) => out.push([x, y, c]);
+
+    for (const col of nodes){
+      for (const nd of col){
+        const r = nd.hidden ? 11 : 12;
+        const c = nd.hidden ? (nd.on ? 1 : 0) : 1;
+        for (let k = 0; k < 24; k++){
+          const a = (k / 24) * TAU;
+          push(nd.x + Math.cos(a) * r, nd.y + Math.sin(a) * r, c);
+        }
+      }
+    }
+
+    for (let li = 0; li < nodes.length - 1; li++){
+      const from = nodes[li].filter(n => !n.hidden || n.on);
+      const to = nodes[li + 1];
+      const color = li === 1 ? 1 : 0;
+      for (const a of from){
+        for (const b of to){
+          for (let k = 0; k < 9; k++){
+            const t = k / 9;
+            push(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, color);
+          }
+        }
+      }
+    }
+
+    return fit(out, N);
+  }
+
+  /* ---------- real chart image: the blue curve of the repo PNG ---------- */
+  const imageCache = {};
+
+  function imageShape(spec, N){
+    if (imageCache[spec.src]) return imageCache[spec.src];
+    return curveShape(spec, N);
+  }
+
+  function loadImagePixels(spec, N, index){
+    const img = new Image();
+    img.onload = () => {
+      const oc = document.createElement('canvas');
+      oc.width = img.naturalWidth;
+      oc.height = img.naturalHeight;
+      const c = oc.getContext('2d');
+      c.drawImage(img, 0, 0);
+      const data = c.getImageData(0, 0, oc.width, oc.height).data;
+
+      const raw = [];
+      for (let y = 0; y < oc.height; y++){
+        for (let x = 0; x < oc.width; x++){
+          const i = (y * oc.width + x) * 4;
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          if (b > 100 && b > r + 45 && b > g + 25) raw.push([x, y]);
+        }
+      }
+      if (raw.length < 80) return;
+
+      const sx = (W * .9) / img.naturalWidth;
+      const sy = (H * .40) / img.naturalHeight;
+      const ox = W * .05, oy = H * .50;
+
+      const pts = [];
+      for (let i = 0; i < N; i++){
+        const p = raw[Math.floor(i * raw.length / N)];
+        pts.push([ox + p[0] * sx + (Math.random() - .5) * 3, oy + p[1] * sy + (Math.random() - .5) * 3]);
+      }
+      imageCache[spec.src] = pts;
+      shapes[index] = pts;
+    };
+    img.src = spec.src;
+  }
+
+  function fit(out, N){
+    while (out.length < N){
+      const p = out[(Math.random() * out.length) | 0];
+      out.push([p[0] + (Math.random() - .5) * 4, p[1] + (Math.random() - .5) * 4, p[2]]);
+    }
+    return out.slice(0, N);
+  }
+
   function shapeFor(spec, N){
     if (!spec) return bandShape(N);
     if (spec.type === 'curve') return curveShape(spec, N);
@@ -207,6 +314,8 @@
     if (spec.type === 'bars') return barsShape(spec, N);
     if (spec.type === 'boxes') return boxesShape(spec, N);
     if (spec.type === 'field') return fieldShape(spec, N);
+    if (spec.type === 'mlp') return mlpShape(spec, N);
+    if (spec.type === 'image') return imageShape(spec, N);
     return bandShape(N);
   }
 
@@ -220,7 +329,10 @@
     const specs = (typeof PROJECTS !== 'undefined')
       ? PROJECTS.map(p => p.backdrop || null)
       : [];
-    for (const s of specs) shapes.push(shapeFor(s, N));
+    for (const s of specs){
+      shapes.push(shapeFor(s, N));
+      if (s && s.type === 'image') loadImagePixels(s, N, shapes.length - 1);
+    }
 
     // start on the grid
     cx = new Array(N);
@@ -403,7 +515,8 @@
       cy[i] = y;
 
       const r = 1.35 + heat[i] * .45;
-      if (red || heat[i] > .62){
+      const flag = B[i].length > 2 ? B[i][2] : (red ? 1 : 0);
+      if (flag){
         redPath.moveTo(x + r, y);
         redPath.arc(x, y, r, 0, TAU);
       } else if (heat[i] > .22){

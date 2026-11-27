@@ -34,30 +34,34 @@ const PROJECTS = [
         href: "https://medium.com/@arthur.lagacherie/implement-the-xlstm-paper-from-scratch-with-pytorch-3a2a4ddb4f94"
       }
     ],
-    visual: { type: "arch", blocks: ["tokens", "mLSTM", "sLSTM", "logits"], caption: "xLSTM stack, as implemented" },
-    backdrop: { type: "curve", seed: 0 }
+    visual: { type: "image", src: "assets/loss-xlstm.png", caption: "mLSTM · TinyShakespeare · train loss over 3k steps" },
+    backdrop: { type: "image", src: "assets/loss-xlstm.png" }
   },
   {
     title: "LeFFM-1.7B",
     year: "2026",
     desc:
-      "A 1.7B-parameter language model trained end to end and released openly on the " +
-      "Hugging Face Hub.",
+      "A 1.7B-parameter language model built for cheaper decoding: a cascade FFN that " +
+      "computes only the most useful units per token, plus a smaller vocabulary.",
     details: [
-      "1.7B parameters, trained end to end.",
-      "Weights, tokenizer and generation config published on the Hub.",
-      "Loadable with transformers in a few lines."
+      "Liquid Efficient Foundation Model, derived from LiquidAI/LFM3-1.7B with both changes trained in.",
+      "Cascade FFN: the gate reads all 7,680 units, then only 5,120 rows and 2,304 columns are computed — 65.6% of dense FLOPs.",
+      "Vocabulary cut from 128,000 to 65,536 tokens, another 7.4% fewer parameters.",
+      "1.19x faster on CUDA and 1.22x on Metal in batch-1 decode at Q8_0; it costs +6.8% bits/byte against the dense control.",
+      "Runs through the leffm-llamacpp fork, or directly in transformers with the bf16 weights."
     ],
-    tags: ["LLM", "Pretraining", "Open weights"],
+    tags: ["LLM", "Efficiency", "Sparse FFN"],
     metrics: [
       { v: "1.7B", l: "parameters" },
-      { v: "2026", l: "released" }
+      { v: "65.6%", l: "dense FLOPs" },
+      { v: "1.22x", l: "faster, Metal" }
     ],
     links: [
-      { label: "Model card", href: "https://huggingface.co/styal/leffm-1.7b" }
+      { label: "Model card", href: "https://huggingface.co/styal/leffm-1.7b" },
+      { label: "llama.cpp fork", href: "https://github.com/styalai/leffm-llamacpp" }
     ],
     visual: null,
-    backdrop: { type: "field" }
+    backdrop: { type: "mlp", hidden: 12, active: 4 }
   },
   {
     title: "Luciole-115M",
