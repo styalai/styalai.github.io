@@ -73,7 +73,7 @@ const PROJECTS = [
       "filtered English data.",
     details: [
       "LLaMA-3 architecture, 115M parameters, no pretrained initialisation.",
-      "3B tokens of highly filtered English text.",
+      "3B tokens of highly filtered English text from LucioleData-2M.",
       "Evaluated across HellaSwag, ARC-easy, PIQA, MMLU, CommonsenseQA, WinoGrande, OpenBookQA and GSM8K.",
       "GSM8K sits at 0.0 — near random, which is the expected behaviour at this scale."
     ],
