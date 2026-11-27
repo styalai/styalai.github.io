@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfolio — 3 directions</title>
+<style>
+  :root{
+    --bg:#0A0B0D; --fg:#EAECEF; --dim:#7C828C; --line:#1D2026; --acc:#FF4B3E;
+    --mono: ui-monospace,"SF Mono",SFMono-Regular,Menlo,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--bg); color:var(--fg); font-family:var(--sans); -webkit-font-smoothing:antialiased}
+  a{color:inherit; text-decoration:none}
+  .wrap{max-width:1180px; margin:0 auto; padding:64px 28px 90px}
+  .top{display:flex; justify-content:space-between; align-items:baseline; border-bottom:1px solid var(--line); padding-bottom:16px; margin-bottom:56px;
+    font-family:var(--mono); font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--dim)}
+  .top b{color:var(--fg); font-weight:500; letter-spacing:.06em}
+  h1{font-size:clamp(30px,4.6vw,52px); letter-spacing:-.04em; line-height:1.05; font-weight:600; margin:0 0 16px; max-width:20ch}
+  h1 em{font-style:normal; color:var(--acc)}
+  .sub{max-width:60ch; color:#A6ACB6; font-size:16px; line-height:1.65; margin:0 0 54px}
+  .grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:22px}
+  .card{display:flex; flex-direction:column; border:1px solid var(--line); background:#0D0F12; transition:.3s; position:relative; overflow:hidden}
+  .card:hover{border-color:#31363E; transform:translateY(-3px)}
+  .thumb{height:186px; position:relative; overflow:hidden; border-bottom:1px solid var(--line)}
+  .meta{padding:20px 22px 22px; display:flex; flex-direction:column; flex:1}
+  .letter{font-family:var(--mono); font-size:10px; letter-spacing:.16em; text-transform:uppercase; color:var(--dim); margin-bottom:10px}
+  .meta h2{font-size:19px; margin:0 0 8px; font-weight:500; letter-spacing:-.01em}
+  .meta p{margin:0 0 20px; font-size:13.5px; line-height:1.6; color:var(--dim)}
+  .go{margin-top:auto; font-family:var(--mono); font-size:10.5px; letter-spacing:.12em; text-transform:uppercase; color:var(--fg);
+    display:flex; justify-content:space-between; align-items:center; padding-top:14px; border-top:1px solid var(--line)}
+  .go span{transition:transform .3s}
+  .card:hover .go span{transform:translateX(5px); color:var(--acc)}
+
+  /* thumb A */
+  .tA{background:
+      repeating-linear-gradient(90deg, transparent 0 26px, rgba(255,255,255,.05) 26px 27px),
+      radial-gradient(circle at 62% 42%, rgba(255,75,62,.18), transparent 55%), #0B0A0A;}
+  .tA::before{content:""; position:absolute; inset:0;
+    background-image:radial-gradient(rgba(233,235,239,.55) 1px, transparent 1px); background-size:17px 19px; opacity:.5;
+    mask-image:radial-gradient(circle at 50% 50%, #000 20%, transparent 72%);
+    -webkit-mask-image:radial-gradient(circle at 50% 50%, #000 20%, transparent 72%);}
+  .tA::after{content:"Arthur"; position:absolute; left:22px; bottom:20px; font-size:30px; font-weight:600; letter-spacing:-.04em; color:#fff}
+  .tA i{position:absolute; right:20px; bottom:30px; width:84px; height:1px; background:var(--acc); display:block}
+
+  /* thumb B */
+  .tB{background:#F6F3EC; color:#14120E}
+  .tB::before{content:"Aa"; position:absolute; left:24px; top:18px; font-family:Georgia,serif; font-size:76px; line-height:1; letter-spacing:-.03em; color:#14120E}
+  .tB::after{content:""; position:absolute; left:0; top:0; bottom:0; width:1px; margin-left:74px; border-left:1px dashed #B4472A}
+  .tB i{position:absolute; right:22px; bottom:22px; left:100px; height:5px; background:#DCD5C5; display:block}
+  .tB i::after{content:""; display:block; width:58%; height:100%; background:#B4472A}
+
+  /* thumb C */
+  .tC{background:#05060A}
+  .tC::before{content:""; position:absolute; inset:-20%;
+    background-image:radial-gradient(rgba(34,211,238,.75) 1px, transparent 1.4px); background-size:19px 19px;
+    transform:perspective(300px) rotateX(52deg) rotateZ(12deg);
+    mask-image:radial-gradient(circle at 50% 45%, #000 12%, transparent 66%);
+    -webkit-mask-image:radial-gradient(circle at 50% 45%, #000 12%, transparent 66%);}
+  .tC::after{content:""; position:absolute; inset:0; background:radial-gradient(circle at 50% 48%, rgba(139,92,246,.35), transparent 60%)}
+
+  .foot{margin-top:52px; padding-top:20px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; gap:14px 32px; justify-content:space-between;
+    font-family:var(--mono); font-size:10.5px; letter-spacing:.1em; text-transform:uppercase; color:var(--dim)}
+  .foot b{color:var(--fg); font-weight:500}
+  .foot .swap{color:var(--fg); border-bottom:1px solid var(--line)}
+  .foot .swap:hover{color:var(--acc); border-color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span><b>Arthur Lagacherie</b> — portfolio preview</span><span>3 directions · v0.1</span></div>
+
+  <h1>Three takes on the same <em>four projects</em>.</h1>
+  <p class="sub">
+    Same content, same data, three different personalities. Open each one full-screen and scroll it —
+    the motion is the point. Every page is a single HTML file with no build step, so it will feel the same on GitHub Pages.
+  </p>
+
+  <div class="grid">
+    <a class="card" href="backgrounds.html">
+      <div class="thumb tA"><i></i></div>
+      <div class="meta">
+        <span class="letter">Direction A · 3 background tests</span>
+        <h2>Instrument</h2>
+        <p>Dark, technical, red. Same shell in all three: hero, status bar, project rows with loss sparklines. What changes is the background — a halftone lattice, dust, or a slow flow field. Each is calm at rest and reacts to the cursor.</p>
+        <div class="go">Compare backgrounds <span>→</span></div>
+      </div>
+    </a>
+
+    <a class="card" href="b-thread.html">
+      <div class="thumb tB"><i></i></div>
+      <div class="meta">
+        <span class="letter">Direction B</span>
+        <h2>Thread</h2>
+        <p>Warm paper, big serif type, editorial margins. One hairline thread draws itself down the page as you scroll, stitching every project and paper together.</p>
+        <div class="go">Open preview <span>→</span></div>
+      </div>
+    </a>
+
+    <a class="card" href="c-latent.html">
+      <div class="thumb tC"></div>
+      <div class="meta">
+        <span class="letter">Direction C</span>
+        <h2>Latent</h2>
+        <p>A 3D point lattice with depth fog and camera flight. Each project is a region you drift toward, framed in a glass panel. The most cinematic of the three.</p>
+        <div class="go">Open preview <span>→</span></div>
+      </div>
+    </a>
+  </div>
+
+  <div class="foot">
+    <span>Accent test: <b>red</b> in card A · <a class="swap" href="a-instrument-red.html">node network (old)</a> · <a class="swap" href="a-instrument.html">green version</a></span>
+    <span>Motion respects <b>prefers-reduced-motion</b></span>
+  </div>
+</div>
+</body>
+</html>
