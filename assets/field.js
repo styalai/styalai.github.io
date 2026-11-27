@@ -676,7 +676,7 @@
       if (flag){
         redPath.moveTo(x + r, y);
         redPath.arc(x, y, r, 0, TAU);
-      } else if (heat[i] > .22){
+      } else if (heat[i] > .16){
         warmPath.moveTo(x + r, y);
         warmPath.arc(x, y, r, 0, TAU);
       } else {
@@ -689,7 +689,7 @@
       ctx.globalAlpha = alpha;
       ctx.fillStyle = 'rgba(226,231,240,.30)';
       ctx.fill(whitePath);
-      ctx.fillStyle = 'rgba(255,120,104,.62)';
+      ctx.fillStyle = 'rgba(255,96,82,.7)';
       ctx.fill(warmPath);
       ctx.fillStyle = 'rgba(255,75,62,.85)';
       ctx.fill(redPath);
