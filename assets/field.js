@@ -202,7 +202,6 @@
   /* ---------- perceptron: a small layered net out of dots ---------- */
   function perceptronShape(spec, N){
     const layers = spec.layers || [2, 3, 1];
-    const skipLayer = spec.skipped ? 1 : -1;      // the middle unit is not computed
     const out = [];
     const push = (x, y, c) => out.push([x, y, c]);
 
@@ -216,11 +215,16 @@
       const x = x0 + (x1 - x0) * (li / (layers.length - 1));
       const col = [];
       for (let i = 0; i < n; i++){
-        const y = mid + (i - (n - 1) / 2) * gap;
-        const skipped = li === skipLayer && i === Math.floor(n / 2);
-        col.push({ x, y, skipped });
+        col.push({ x, y: mid + (i - (n - 1) / 2) * gap, grey: false });
       }
       return col;
+    });
+
+    // 30% of the units are skipped; the last layer is always computed
+    let k = 0;
+    cols.forEach((col, li) => {
+      if (li === cols.length - 1) return;
+      for (const nd of col) nd.grey = (++k % 3 === 0);
     });
 
     // weights: dotted lines between consecutive layers
@@ -232,7 +236,7 @@
     for (let li = 0; li < cols.length - 1; li++){
       for (const a of cols[li]){
         for (const b of cols[li + 1]){
-          const on = !a.skipped && !b.skipped ? 1 : 0;
+          const on = !a.grey && !b.grey ? 1 : 0;
           const ph = Math.random();
           for (let k = 0; k < edgeN; k++){
             const t = (k + ph) / edgeN;
@@ -256,7 +260,7 @@
     cols.forEach((col, li) => {
       for (const nd of col){
         const last = li === cols.length - 1;
-        disc(nd.x, nd.y, last ? rad * 1.35 : rad, last ? 1 : 0,
+        disc(nd.x, nd.y, last ? rad * 1.35 : rad, nd.grey ? 0 : 1,
              last ? Math.round(perNode * 1.7) : perNode);
       }
     });
