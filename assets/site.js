@@ -73,7 +73,7 @@
         </a>`;
     }).join('');
     const count = document.querySelector('[data-count="papers"]');
-    if (count) count.textContent = PAPERS.length + (PAPERS.length === 1 ? ' entry' : ' entries');
+    if (count) count.textContent = PAPERS.length + ' selected';
   }
 
   /* ---------- counts ---------- */
