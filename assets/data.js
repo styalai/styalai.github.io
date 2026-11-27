@@ -88,6 +88,7 @@ const PROJECTS = [
       { label: "Dataset", href: "https://huggingface.co/datasets/styal/LucioleData-2M" }
     ],
     visual: {
+      // not drawn in the page: the dots build this chart in the background
       type: "bench",
       caption: "Zero-shot scores, Luciole-115M",
       items: [
@@ -100,7 +101,7 @@ const PROJECTS = [
         { l: "OpenBookQA", v: 18.0 }
       ]
     },
-    backdrop: { type: "arch", blocks: ["tokens", "LLaMA-3", "logits"] }
+    backdrop: { type: "bench" }
   },
   {
     title: "Minecraft player detection",

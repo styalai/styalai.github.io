@@ -74,6 +74,7 @@ detail:
   links: [{ label: "GitHub", href: "https://…" }],
   visual: { type: "loss", seed: 0, caption: "train loss" },
   // or: visual: { type: "bench", caption: "Zero-shot", items: [{ l: "PIQA", v: 58.6 }] }
+  //        (not drawn in the page; backdrop: { type: "bench" } builds it from these numbers)
   // or: visual: { type: "arch", blocks: ["tokens", "mLSTM", "sLSTM", "logits"] }
   // or: visual: null
   backdrop: { type: "curve", seed: 0 }   // the big faint figure behind the slide
@@ -81,6 +82,7 @@ detail:
   // or: { type: "field" } · { type: "boxes" }
   // or: { type: "perceptron", layers: [4, 6, 2] } (4 inputs -> 6 hidden -> 2 out, ~30% skipped)
   // or: { type: "series", data: "LOSS_XLSTM" } (a real curve from assets/loss-data.js)
+  // or: { type: "bench" } (bars from visual.items, labels and values as text)
   // or: { type: "image", src: "…" } (pixels of a chart, blue line only)
   // or: null
 }

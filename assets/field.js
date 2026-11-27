@@ -268,6 +268,58 @@
     return fit(out, N);
   }
 
+  /* ---------- benchmark bars, drawn with the dots ---------- */
+  function benchShape(spec, N){
+    const items = spec.items || [];
+    if (!items.length) return bandShape(N);
+
+    const f = chartFrame();
+    const rows = items.length;
+    const rowH = (f.y1 - f.y0) / rows;
+    const labelW = Math.min(104, (f.x1 - f.x0) * .34);
+    const bx0 = f.x0 + labelW, bx1 = f.x1;
+    const barH = Math.min(7, rowH * .26);
+
+    benchMeta = { x0: f.x0, x1: f.x1, rows: [] };
+
+    const out = [];
+    const base = Math.floor(N / rows);
+    const extra = N - base * rows;
+    const rnd = n => {
+      const v = Math.sin(n * 12.9898) * 43758.5453;
+      return v - Math.floor(v);
+    };
+
+    items.forEach((it, i) => {
+      const cy = f.y0 + rowH * (i + .5);
+      const len = Math.max(3, (Math.max(0, Math.min(100, it.v)) / 100) * (bx1 - bx0));
+      benchMeta.rows.push({ y: cy, label: it.l, value: it.v });
+
+      const per = base + (i < extra ? 1 : 0);
+      for (let k = 0; k < per; k++){
+        // deterministic fill: strong enough to read as a bar, no shimmer
+        const u = rnd(k * 2 + i * 131);
+        const v = rnd(k * 2 + 1 + i * 131);
+        out.push([bx0 + u * len, cy - barH / 2 + v * barH, 1]);
+      }
+    });
+
+    return fit(out, N);
+  }
+
+  function drawBench(){
+    if (!benchMeta) return;
+    ctx.font = '9px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.fillStyle = 'rgba(226,231,240,.45)';
+    ctx.textBaseline = 'middle';
+    for (const r of benchMeta.rows){
+      ctx.textAlign = 'left';
+      ctx.fillText(r.label, benchMeta.x0, r.y);
+      ctx.textAlign = 'right';
+      ctx.fillText(r.value.toFixed(1), benchMeta.x1, r.y);
+    }
+  }
+
   /* ---------- real chart image: the blue curve of the repo PNG ---------- */
   const imageCache = {};
   const imageShapes = [];
@@ -275,6 +327,9 @@
   let figMeta = null;   // frame + data ranges of the last drawn chart
   let chartIndex = -1;  // which shape draws a chart
   let chartSpec = null;
+  let benchIndex = -1;  // which shape draws a bar chart
+  let benchSpec = null;
+  let benchMeta = null;
 
   function chartFrame(){
     const reg = figureRegion();
@@ -448,6 +503,7 @@
     if (spec.type === 'boxes') return boxesShape(spec, N);
     if (spec.type === 'field') return fieldShape(spec, N);
     if (spec.type === 'perceptron') return perceptronShape(spec, N);
+    if (spec.type === 'bench') return benchShape(spec, N);
     if (spec.type === 'image') return imageShape(spec, N);
     if (spec.type === 'series') return seriesShape(spec, N);
     return bandShape(N);
@@ -461,7 +517,14 @@
     shapes[1] = bandShape(N);
 
     const specs = (typeof PROJECTS !== 'undefined')
-      ? PROJECTS.map(p => p.backdrop || null)
+      ? PROJECTS.map(p => {
+          const s = p.backdrop || null;
+          if (s && s.type === 'bench'){
+            // borrow the numbers from the project's visual data
+            return Object.assign({}, s, { items: (p.visual && p.visual.items) || [] });
+          }
+          return s;
+        })
       : [];
     for (const s of specs){
       shapes.push(shapeFor(s, N));
@@ -472,6 +535,10 @@
       if (s && (s.type === 'image' || s.type === 'series')){
         chartIndex = shapes.length - 1;
         if (s.type === 'series') chartSpec = s;
+      }
+      if (s && s.type === 'bench'){
+        benchIndex = shapes.length - 1;
+        benchSpec = s;
       }
     }
 
@@ -632,6 +699,7 @@
     }
     // the chart is positioned from the live layout, not the load-time one
     if (chartSpec) shapes[chartIndex] = seriesShape(chartSpec, N);
+    if (benchSpec) shapes[benchIndex] = benchShape(benchSpec, N);
 
     const A = shapes[a] || shapes[0];
     const B = shapes[b] || A;
@@ -710,6 +778,16 @@
       ctx.fillStyle = '#FF4B3E';
       ctx.fill(redPath);
       ctx.globalAlpha = 1;
+    }
+
+    const benchOn = benchIndex >= 0 && (a === benchIndex || b === benchIndex);
+    if (benchMeta && alpha > .01 && benchOn){
+      const on = a === benchIndex ? 1 - t : t;
+      if (on > .02){
+        ctx.globalAlpha = alpha * on;
+        drawBench();
+        ctx.globalAlpha = 1;
+      }
     }
 
     // axis numbers of the image figure, as text

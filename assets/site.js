@@ -68,14 +68,8 @@
         (v.caption ? '<figcaption>' + v.caption + '</figcaption>' : '') + '</figure>';
     }
     if (v.type === 'bench'){
-      return '<div class="p-bench">' + v.items.map(i =>
-        '<div class="bench-row">' +
-          '<span class="bench-l">' + i.l + '</span>' +
-          '<span class="bench-t"><span class="b-fill" style="--w:' + i.v + '%"></span></span>' +
-          '<span class="bench-v">' + i.v.toFixed(1) + '</span>' +
-        '</div>').join('') +
-        (v.caption ? '<p class="p-cap">' + v.caption + '</p>' : '') +
-        '</div>';
+      // the numbers are drawn by the particle field, not as DOM bars
+      return '';
     }
     return '';
   }
