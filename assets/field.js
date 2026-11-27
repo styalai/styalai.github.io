@@ -252,10 +252,36 @@
 
   /* ---------- real chart image: the blue curve of the repo PNG ---------- */
   const imageCache = {};
+  const imageShapes = [];
+
+  function mapImage(src){
+    const entry = imageCache[src];
+    if (!entry || !entry.norm) return null;
+    const reg = figureRegion();
+    const scale = reg.w;
+    const out = [];
+    for (let i = 0; i < N; i++){
+      const p = entry.norm[Math.floor(i * entry.norm.length / N)];
+      out.push([
+        reg.x + p[0] * scale,
+        reg.y + p[1] * scale
+      ]);
+    }
+    return out;
+  }
 
   function imageShape(spec, N){
-    if (imageCache[spec.src]) return imageCache[spec.src];
     return curveShape(spec, N);
+  }
+
+  function figureRegion(){
+    // where the chart used to sit: the right-hand column of the active project
+    const el = document.querySelector('.p-side');
+    if (el){
+      const r = el.getBoundingClientRect();
+      if (r.width > 60) return { x: r.left, y: r.top, w: r.width };
+    }
+    return { x: W * .58, y: H * .36, w: W * .32 };
   }
 
   function loadImagePixels(spec, N, index){
@@ -273,22 +299,11 @@
         for (let x = 0; x < oc.width; x++){
           const i = (y * oc.width + x) * 4;
           const r = data[i], g = data[i + 1], b = data[i + 2];
-          if (b > 100 && b > r + 45 && b > g + 25) raw.push([x, y]);
+          if (b > 100 && b > r + 45 && b > g + 25) raw.push([x / oc.width, y / oc.height]);
         }
       }
       if (raw.length < 80) return;
-
-      const sx = (W * .9) / img.naturalWidth;
-      const sy = (H * .40) / img.naturalHeight;
-      const ox = W * .05, oy = H * .50;
-
-      const pts = [];
-      for (let i = 0; i < N; i++){
-        const p = raw[Math.floor(i * raw.length / N)];
-        pts.push([ox + p[0] * sx + (Math.random() - .5) * 3, oy + p[1] * sy + (Math.random() - .5) * 3]);
-      }
-      imageCache[spec.src] = pts;
-      shapes[index] = pts;
+      imageCache[spec.src] = { norm: raw };
     };
     img.src = spec.src;
   }
@@ -325,7 +340,10 @@
       : [];
     for (const s of specs){
       shapes.push(shapeFor(s, N));
-      if (s && s.type === 'image') loadImagePixels(s, N, shapes.length - 1);
+      if (s && s.type === 'image'){
+        imageShapes.push({ index: shapes.length - 1, src: s.src });
+        loadImagePixels(s, shapes.length - 1);
+      }
     }
 
     // start on the grid
@@ -448,14 +466,15 @@
     alpha += (target - alpha) * .12;
     if (alpha < .004 && target === 0) alpha = 0;
 
+    for (const rec of imageShapes){
+      const mapped = mapImage(rec.src);
+      if (mapped) shapes[rec.index] = mapped;
+    }
+
     const A = shapes[a] || shapes[0];
     const B = shapes[b] || A;
     const live = pointer.active && gridWeight > .5 && scrollY < H * .5 && !reduced;
     const red = (a >= 2 || b >= 2);
-
-    // cursor warp, applied to the grid only
-    let tox = 0, toy = 0;
-    let mag = 0;
 
     ctx.clearRect(0, 0, W, H);
 
