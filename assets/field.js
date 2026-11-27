@@ -1,0 +1,441 @@
+/* ==========================================================================
+   Field
+   One particle system for the whole page.
+   Hero: halftone grid, warps under the cursor.
+   Scroll: the grid gathers into a column on the side, then disperses to draw
+   the figure of each project (curve / architecture / bars / boxes).
+   ========================================================================== */
+
+(() => {
+  const canvas = document.getElementById('field');
+  if (!canvas) return;
+
+  const ctx = canvas.getContext('2d');
+  const readout = document.getElementById('gridReadout');
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SMALL = innerWidth < 700;
+  const SP = SMALL ? 24 : 27;
+  const R = SMALL ? 170 : 250;
+  const TAU = Math.PI * 2;
+
+  let W = 0, H = 0, DPR = 1, N = 0;
+  let shapes = [];          // [grid, band, fig0, fig1, …] each an array of [x,y]
+  let cx = [], cy = [];     // current particle positions
+  let jit = [];             // per-particle speed factor
+
+  let pointer = { x: -1e4, y: -1e4, active: false, down: false };
+  let ripples = [];
+  let deck = { on: false, raw: 0, i: 0, frac: 0, o: [] };
+
+  let running = false;
+  let last = 0;
+  let time = 0;
+  let alpha = 1;
+
+  /* ---------------- shapes ---------------- */
+  function rng(seed){
+    return function(){
+      seed |= 0;
+      seed = (seed + 0x6D2B79F5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const jit2 = (x, y, s) => [x + (Math.random() - .5) * s, y + (Math.random() - .5) * s];
+
+  function gridShape(){
+    const out = [];
+    for (let y = SP * .5; y < H + SP; y += SP)
+      for (let x = SP * .5; x < W + SP; x += SP)
+        out.push([x, y]);
+    return out;
+  }
+
+  function bandShape(N){
+    const out = [];
+    const x0 = W - (SMALL ? 46 : 88);
+    for (let i = 0; i < N; i++){
+      const t = i / N;
+      const sway = Math.sin(t * Math.PI * 3) * (SMALL ? 8 : 18);
+      out.push([
+        x0 + sway + (Math.random() - .5) * (SMALL ? 50 : 96),
+        H * .04 + t * H * .92 + (Math.random() - .5) * 8
+      ]);
+    }
+    return out;
+  }
+
+  function curveShape(spec, N){
+    const top = H * .54, bottom = H * .93;
+    const f = t => top + (.08 + .74 * Math.pow(t, .42)) * (bottom - top);
+    const out = [];
+    const lineN = Math.round(N * .72);
+    for (let i = 0; i < lineN; i++){
+      const t = (i + Math.random()) / lineN;
+      out.push(jit2(t * W, f(t), 9));
+    }
+    while (out.length < N){
+      const t = Math.random();
+      const y = f(t) + Math.random() * (bottom - f(t));
+      out.push(jit2(t * W, y, 7));
+    }
+    return out;
+  }
+
+  function archShape(spec, N){
+    const blocks = spec.blocks || [];
+    if (!blocks.length) return bandShape(N);
+
+    const bw = Math.min(260, W * .18);
+    const bh = 40;
+    const gap = 26;
+    const total = blocks.length * bh + (blocks.length - 1) * gap;
+    const mid = W * .32;
+    const y0 = H * .84 - total / 2;
+
+    const out = [];
+    const line = (x1, y1, x2, y2, n) => {
+      for (let i = 0; i < n; i++){
+        const t = (i + Math.random()) / n;
+        out.push(jit2(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 2.5));
+      }
+    };
+
+    const per = Math.max(8, Math.round(N / (blocks.length * 4 + blocks.length)));
+    blocks.forEach((b, k) => {
+      const y = y0 + k * (bh + gap);
+      line(mid - bw / 2, y, mid + bw / 2, y, per);
+      line(mid + bw / 2, y, mid + bw / 2, y + bh, per * .3);
+      line(mid + bw / 2, y + bh, mid - bw / 2, y + bh, per);
+      line(mid - bw / 2, y + bh, mid - bw / 2, y, per * .3);
+      if (k < blocks.length - 1) line(mid, y + bh, mid, y + bh + gap, per * .5);
+    });
+
+    while (out.length < N){
+      const p = out[(Math.random() * out.length) | 0];
+      out.push(jit2(p[0], p[1], 4));
+    }
+    return out.slice(0, N);
+  }
+
+  function barsShape(spec, N){
+    const items = spec.items || [];
+    if (!items.length) return bandShape(N);
+
+    const base = H * .88;
+    const maxH = H * .54;
+    const slot = W / items.length;
+    const bw = Math.min(96, slot * .46);
+    const heights = items.map(it => (it.v / 100) * maxH);
+    const total = heights.reduce((a, b) => a + b, 0) || 1;
+
+    const out = [];
+    items.forEach((it, k) => {
+      const count = Math.round(N * (heights[k] / total));
+      const x = slot * k + (slot - bw) / 2;
+      for (let i = 0; i < count; i++)
+        out.push(jit2(x + Math.random() * bw, base - Math.random() * heights[k], 2));
+    });
+    while (out.length < N) out.push(jit2(Math.random() * W, base, 3));
+    return out.slice(0, N);
+  }
+
+  function boxesShape(spec, N){
+    const r = rng(7);
+    const boxes = [];
+    for (let i = 0; i < 11; i++){
+      const w = 140 + r() * 260;
+      const h = 100 + r() * 190;
+      boxes.push({ x: W * .42 + r() * (W * .54 - w), y: H * .26 + r() * (H * .62 - h), w, h });
+    }
+    const out = [];
+    const per = Math.round(N / boxes.length / 4);
+    boxes.forEach(b => {
+      const edge = (x1, y1, x2, y2) => {
+        for (let i = 0; i < per; i++){
+          const t = Math.random();
+          out.push(jit2(x1 + (x2 - x1) * t, y1 + (y2 - y1) * t, 2));
+        }
+      };
+      edge(b.x, b.y, b.x + b.w, b.y);
+      edge(b.x + b.w, b.y, b.x + b.w, b.y + b.h);
+      edge(b.x + b.w, b.y + b.h, b.x, b.y + b.h);
+      edge(b.x, b.y + b.h, b.x, b.y);
+    });
+    while (out.length < N) out.push(jit2(Math.random() * W, H * .5, 20));
+    return out.slice(0, N);
+  }
+
+  function fieldShape(spec, N){
+    const r = rng(21);
+    const rows = 11;
+    const top = H * .44;
+    const step = (H * .42) / rows;
+    const segs = [];
+
+    for (let row = 0; row < rows; row++){
+      let x = W * .54;
+      while (x < W * .96){
+        const len = 24 + r() * 76;
+        const gap = 12 + r() * 30;
+        segs.push([x, top + row * step, Math.min(x + len, W * .97)]);
+        x += len + gap;
+      }
+    }
+
+    const total = segs.reduce((a, s) => a + (s[2] - s[0]), 0) || 1;
+    const out = [];
+    for (const s of segs){
+      const count = Math.max(1, Math.round(N * (s[2] - s[0]) / total));
+      for (let i = 0; i < count; i++)
+        out.push(jit2(s[0] + (s[2] - s[0]) * Math.random(), s[1], 2.5));
+    }
+    while (out.length < N){
+      const p = out[(Math.random() * out.length) | 0];
+      out.push(jit2(p[0], p[1], 3));
+    }
+    return out.slice(0, N);
+  }
+
+  function shapeFor(spec, N){
+    if (!spec) return bandShape(N);
+    if (spec.type === 'curve') return curveShape(spec, N);
+    if (spec.type === 'arch') return archShape(spec, N);
+    if (spec.type === 'bars') return barsShape(spec, N);
+    if (spec.type === 'boxes') return boxesShape(spec, N);
+    if (spec.type === 'field') return fieldShape(spec, N);
+    return bandShape(N);
+  }
+
+  function build(){
+    shapes = [];
+    const grid = gridShape();
+    N = grid.length;
+    shapes[0] = grid;
+    shapes[1] = bandShape(N);
+
+    const specs = (typeof PROJECTS !== 'undefined')
+      ? PROJECTS.map(p => p.backdrop || null)
+      : [];
+    for (const s of specs) shapes.push(shapeFor(s, N));
+
+    // start on the grid
+    cx = new Array(N);
+    cy = new Array(N);
+    jit = new Array(N);
+    for (let i = 0; i < N; i++){
+      cx[i] = shapes[0][i][0];
+      cy[i] = shapes[0][i][1];
+      jit[i] = .05 + Math.random() * .07;
+    }
+
+    if (readout){
+      readout.innerHTML = 'grid · <b>' + (Math.round(N / 100) / 10) + 'k</b>';
+    }
+  }
+
+  function resize(){
+    DPR = Math.min(devicePixelRatio || 1, 2);
+    W = innerWidth;
+    H = innerHeight;
+    canvas.width = Math.round(W * DPR);
+    canvas.height = Math.round(H * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    build();
+    last = performance.now();
+    draw(last);
+  }
+
+  /* ---------------- timeline ---------------- */
+  const ease = t => t * t * (3 - 2 * t);
+  const clamp01 = t => Math.max(0, Math.min(1, t));
+
+  function timeline(raw, n){
+    if (n < 1) return [0, 0, 0];
+    const x = Math.max(0, raw) * n;
+    let i = Math.min(n - 1, Math.floor(x));
+    let frac = clamp01(x - i);
+
+    const fig = 2 + i;
+    if (frac < .26) return [1, fig, ease(clamp01(frac / .26))];
+
+    if (i === n - 1) return [fig, fig, 0];
+    if (frac < .78) return [fig, fig, 0];
+
+    // disassemble before the next project arrives
+    return [fig, 1, ease(clamp01((frac - .78) / .22))];
+  }
+
+  /* ---------------- interaction ---------------- */
+  addEventListener('pointermove', e => {
+    pointer.x = e.clientX; pointer.y = e.clientY; pointer.active = true;
+    start();
+  }, { passive: true });
+
+  addEventListener('pointerdown', e => {
+    pointer.x = e.clientX; pointer.y = e.clientY;
+    pointer.active = true; pointer.down = true;
+    if (scrollY < H * .6){
+      ripples.push({ x: e.clientX, y: e.clientY, t: 0 });
+      if (ripples.length > 3) ripples.shift();
+    }
+    start();
+  }, { passive: true });
+
+  addEventListener('pointerup', () => { pointer.down = false; }, { passive: true });
+  addEventListener('pointercancel', () => { pointer.down = false; }, { passive: true });
+  addEventListener('pointerleave', () => { pointer.active = false; pointer.down = false; });
+  addEventListener('blur', () => { pointer.active = false; pointer.down = false; });
+
+  addEventListener('deckstate', () => {
+    if (window.__deckState) deck = window.__deckState;
+    start();
+  });
+
+  addEventListener('scroll', () => start(), { passive: true });
+
+  /* ---------------- frame ---------------- */
+  function start(){
+    if (running || reduced) return;
+    running = true;
+    last = performance.now();
+    requestAnimationFrame(tick);
+  }
+
+  function tick(now){
+    const keep = draw(now);
+    if (!keep){ running = false; return; }
+    requestAnimationFrame(tick);
+  }
+
+  function draw(now){
+    const dt = Math.min(40, now - last || 16);
+    last = now;
+    time += dt;
+
+    let a = 0, b = 0, t = 0;
+    let target = 1;
+    let gridWeight = 1;
+
+    if (deck.on && deck.raw > .0005){
+      const n = Math.max(1, shapes.length - 2);
+      [a, b, t] = timeline(deck.raw, n);
+      gridWeight = 0;
+      target = deck.raw > 1 ? clamp01(1 - (deck.raw - 1) / .09) : 1;
+    } else if (deck.on){
+      // leaving the hero: the grid gathers into the side column
+      const e = clamp01((scrollY - H * .45) / (H * .6));
+      a = 0; b = 1; t = ease(e);
+      gridWeight = 1 - t;
+      target = 1;
+    } else {
+      // no deck (small screen / reduced motion): just let the grid fade
+      a = 0; b = 0; t = 0;
+      gridWeight = 1;
+      target = 1 - clamp01((scrollY - H * .25) / (H * .9));
+    }
+
+    alpha += (target - alpha) * .12;
+    if (alpha < .004 && target === 0) alpha = 0;
+
+    const A = shapes[a] || shapes[0];
+    const B = shapes[b] || A;
+    const live = pointer.active && gridWeight > .5 && scrollY < H * .5 && !reduced;
+    const red = (a >= 2 || b >= 2);
+
+    // cursor warp, applied to the grid only
+    let tox = 0, toy = 0;
+    let mag = 0;
+
+    ctx.clearRect(0, 0, W, H);
+
+    for (let i = ripples.length - 1; i >= 0; i--){
+      ripples[i].t += dt;
+      if (ripples[i].t > 2000) ripples.splice(i, 1);
+    }
+
+    const whitePath = new Path2D();
+    const redPath = new Path2D();
+
+    for (let i = 0; i < N; i++){
+      const tx = A[i][0] + (B[i][0] - A[i][0]) * t;
+      const ty = A[i][1] + (B[i][1] - A[i][1]) * t;
+
+      const k = jit[i];
+      let x = cx[i] + (tx - cx[i]) * k;
+      let y = cy[i] + (ty - cy[i]) * k;
+
+      if (live){
+        const dx = x - pointer.x, dy = y - pointer.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d < R){
+          const e = Math.pow(1 - d / R, 2);
+          const targetDist = Math.max(9, d * (1 - e * (pointer.down ? .72 : .55)));
+          const ang = Math.atan2(dy, dx) + e * (pointer.down ? .9 : .5);
+          x = pointer.x + Math.cos(ang) * targetDist;
+          y = pointer.y + Math.sin(ang) * targetDist;
+        }
+        for (const rp of ripples){
+          const d = Math.hypot(x - rp.x, y - rp.y) || 1;
+          const dd = Math.abs(d - (24 + rp.t * .55));
+          if (dd < 64){
+            const f = (1 - dd / 64) * (1 - rp.t / 2000) * 26;
+            x += ((x - rp.x) / d) * f;
+            y += ((y - rp.y) / d) * f;
+          }
+        }
+      }
+
+      cx[i] = x;
+      cy[i] = y;
+
+      const r = 1.35;
+      if (red) redPath.moveTo(x + r, y), redPath.arc(x, y, r, 0, TAU);
+      else whitePath.moveTo(x + r, y), whitePath.arc(x, y, r, 0, TAU);
+    }
+
+    if (alpha > .004){
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = 'rgba(226,231,240,.30)';
+      ctx.fill(whitePath);
+      ctx.fillStyle = 'rgba(255,75,62,.52)';
+      ctx.fill(redPath);
+      ctx.globalAlpha = 1;
+    }
+
+    if (live && ripples.length){
+      for (const rp of ripples){
+        const ra = Math.max(0, 1 - rp.t / 2000) * .18 * alpha;
+        if (ra < .01) continue;
+        ctx.strokeStyle = 'rgba(255,75,62,' + ra.toFixed(3) + ')';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.arc(rp.x, rp.y, 24 + rp.t * .55, 0, TAU); ctx.stroke();
+      }
+    }
+
+    // keep running while anything moves
+    let moving = alpha > .004 || Math.abs(target - alpha) > .004;
+    if (!moving){
+      for (let i = 0; i < N; i += 37){
+        if (Math.abs(cx[i] - (B[i][0] + (A[i][0] - B[i][0]) * t)) > .6){ moving = true; break; }
+      }
+    }
+    return !reduced && (moving || live || ripples.length > 0);
+  }
+
+  /* ---------------- boot ---------------- */
+  let raf = 0;
+  addEventListener('resize', () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(resize);
+  });
+
+  resize();
+  if (!reduced){
+    running = true;
+    last = performance.now();
+    requestAnimationFrame(tick);
+  }
+})();

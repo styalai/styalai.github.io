@@ -218,20 +218,22 @@
       const raw = range > 0 ? (scrollY - start) / range : 0;
       let p = Math.min(1, Math.max(0, raw));
 
-      const f = p * (n - 1);
+      const f = p * n;
       let i = Math.min(n - 1, Math.floor(f));
-      let frac = f - i;
-      if (p >= 1){ i = n - 1; frac = 0; }
+      let frac = Math.min(1, f - i);
 
       const ops = [];
 
       items.forEach((el, k) => {
         let o = 0, ty = 0;
         if (k === i){
-          // hold, then dissolve out
-          const t = Math.max(0, Math.min(1, (frac - .62) / .20));
-          o = 1 - t;
-          ty = -t * 18;
+          if (i === n - 1){
+            o = 1;                       // last project holds
+          } else {
+            const t = Math.max(0, Math.min(1, (frac - .62) / .20));
+            o = 1 - t;
+            ty = -t * 18;
+          }
         } else if (k === i + 1){
           // arrive from just below, after the beat of empty background
           const t = Math.max(0, Math.min(1, (frac - .82) / .18));
@@ -259,7 +261,7 @@
       if (want && !on){
         on = true;
         deck.classList.add('is-deck');
-        deck.style.height = (items.length * 78) + 'vh';
+        deck.style.height = 'calc(100vh + ' + (items.length * 78) + 'vh)';
       } else if (!want && on){
         on = false;
         deck.classList.remove('is-deck');
@@ -285,6 +287,18 @@
     if (mqReduce.addEventListener) mqReduce.addEventListener('change', layout);
     layout();
   })();
+
+  /* ---------- header state ---------- */
+  const topbar = document.querySelector('.top');
+  if (topbar){
+    let on = false;
+    const setTop = () => {
+      const want = scrollY > 40;
+      if (want !== on){ on = want; topbar.classList.toggle('scrolled', want); }
+    };
+    addEventListener('scroll', setTop, { passive: true });
+    setTop();
+  }
 
   /* ---------- year ---------- */
   const year = document.getElementById('year');

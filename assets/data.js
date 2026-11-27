@@ -94,7 +94,7 @@ const PROJECTS = [
         { l: "OpenBookQA", v: 18.0 }
       ]
     },
-    backdrop: { type: "curve", seed: 2 }
+    backdrop: { type: "arch", blocks: ["tokens", "LLaMA-3", "logits"] }
   },
   {
     title: "Minecraft player detection",

@@ -14,8 +14,8 @@ favicon.svg
 /assets
   style.css           all styling
   data.js             ← projects and papers live here
-  site.js             renders rows + status bar
-  grid.js             the halftone background
+  site.js             renders projects + status bar + deck
+  field.js            the particle field (grid → column → project figures)
 /papers               paper PDFs
 /preview              three earlier design directions (not linked from the site)
 ```
@@ -103,15 +103,16 @@ Medium links use `kind: "Medium · 2024"` and an absolute `https://` href.
 
 - Accent `#FF4B3E`, base `#0B0A0A` — the base is warmed slightly so the red reads as chosen,
   not as an error state.
-- The background is a halftone lattice (27 px) that warps under the cursor and ripples on
-  click. On scroll it evaporates: a wave leaves from the bottom, each dot lifts, shrinks and
-  dies, and the page ends up completely clean — no ghost of the field behind the work.
+- The background is **one particle field** (`assets/field.js`) that changes shape. In the hero
+  it is a 27 px halftone lattice that warps under the cursor and ripples on click. As you
+  leave the hero it gathers into a column on the right; on each project it disperses to draw
+  that project's `backdrop` figure — a loss curve, an architecture diagram, benchmark bars,
+  detection boxes — then gathers again before the next one.
 - The work section is a **deck**: one project is pinned in the viewport at a time. Scrolling
   dissolves the current project out, leaves a short beat of empty background, then brings the
   next one in. Nothing scrolls past anything else.
-- Behind the deck sits a second canvas: each project's `backdrop` figure, drawn full-bleed and
-  faint, crossfading with the same timing. The halftone field evaporates into it as you leave
-  the hero, so the background is never empty and never repeats the foreground chart.
+- Each project's `backdrop` is the point cloud it assembles into, so the background carries the
+  content instead of repeating the foreground chart.
 - The deck is disabled below 900 px wide, below 700 px tall, and under
   `prefers-reduced-motion` — there, the projects stack as normal sections.
 - Hidden slides are `inert`, so keyboard focus never lands on an invisible project.
