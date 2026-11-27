@@ -254,19 +254,31 @@
   const imageCache = {};
   const imageShapes = [];
 
-  let figMeta = null;   // frame + data ranges of the last drawn image figure
+  let figMeta = null;   // frame + data ranges of the last drawn chart
+  let chartIndex = -1;  // which shape draws a chart
+  let chartSpec = null;
+
+  function chartFrame(){
+    const reg = figureRegion();
+    const scale = reg.w;
+    const top = reg.y + 96;   // clear the metrics block above
+    return {
+      x0: reg.x + .105 * scale,
+      x1: reg.x + .965 * scale,
+      y0: top + .035 * scale,
+      y1: top + .850 * scale
+    };
+  }
 
   function mapImage(src){
     const entry = imageCache[src];
     if (!entry || !entry.norm) return null;
-    const reg = figureRegion();
-    const scale = reg.w;
-    const top = reg.y + 96;   // clear the metrics block above
     const out = [];
+    const reg = figureRegion();
 
-    // frame of the plot area, in the image's own normalized coordinates
-    const fx0 = reg.x + .105 * scale, fx1 = reg.x + .965 * scale;
-    const fy0 = top + .035 * scale, fy1 = top + .850 * scale;
+    // frame of the plot area
+    const f = chartFrame();
+    const fx0 = f.x0, fx1 = f.x1, fy0 = f.y0, fy1 = f.y1;
     const fw = fx1 - fx0, fh = fy1 - fy0;
     const per = 2 * (fw + fh);
     const frameN = Math.round(N * .18);
@@ -306,6 +318,56 @@
       const x = fx0 + ((p[0] - nx0) / (nx1 - nx0)) * fw;
       const y = fy0 + pad + ((p[1] - ny0) / (ny1 - ny0)) * (fh - pad * 2);
       out.push([x, y, 1]);
+    }
+
+    return out;
+  }
+
+
+  /* ---------- real training curve ---------- */
+  function seriesShape(spec, N){
+    const data = window[spec.data];
+    if (!data || data.length < 2) return bandShape(N);
+
+    const f = chartFrame();
+    const fw = f.x1 - f.x0, fh = f.y1 - f.y0;
+    const frameN = Math.round(N * .18);
+    const out = [];
+
+    const per = 2 * (fw + fh);
+    for (let i = 0; i < frameN; i++){
+      const d = (i / frameN) * per;
+      let x, y;
+      if (d < fw){ x = f.x0 + d; y = f.y0; }
+      else if (d < fw + fh){ x = f.x1; y = f.y0 + (d - fw); }
+      else if (d < 2 * fw + fh){ x = f.x1 - (d - fw - fh); y = f.y1; }
+      else { x = f.x0; y = f.y1 - (d - 2 * fw - fh); }
+      out.push([x, y, 0]);
+    }
+
+    const iMin = data[0].step, iMax = data[data.length - 1].step;
+    let lMin = Infinity, lMax = -Infinity;
+    for (const d of data){
+      if (d.train < lMin) lMin = d.train;
+      if (d.train > lMax) lMax = d.train;
+    }
+    const pad = fh * .06;
+    figMeta = { fx0: f.x0, fx1: f.x1, fy0: f.y0, fy1: f.y1, pad, lMin, lMax, iMin, iMax };
+
+    const curveN = N - frameN;
+    const n = data.length;
+    for (let k = 0; k < curveN; k++){
+      const t = k / (curveN - 1);
+      const seg = Math.min(n - 2, Math.floor(t * (n - 1)));
+      const a = data[seg], b = data[seg + 1];
+      const step = a.step + (b.step - a.step) * (t * (n - 1) - seg);
+      const mix = (step - a.step) / Math.max(1e-9, b.step - a.step);
+      const v = a.train + (b.train - a.train) * Math.min(1, Math.max(0, mix));
+      out.push([
+        f.x0 + t * fw,
+        f.y1 - pad - ((v - lMin) / (lMax - lMin)) * (fh - pad * 2),
+        1
+      ]);
     }
 
     return out;
@@ -369,6 +431,7 @@
     if (spec.type === 'field') return fieldShape(spec, N);
     if (spec.type === 'mlp') return mlpShape(spec, N);
     if (spec.type === 'image') return imageShape(spec, N);
+    if (spec.type === 'series') return seriesShape(spec, N);
     return bandShape(N);
   }
 
@@ -387,6 +450,10 @@
       if (s && s.type === 'image'){
         imageShapes.push({ index: shapes.length - 1, src: s.src });
         loadImagePixels(s, shapes.length - 1);
+      }
+      if (s && (s.type === 'image' || s.type === 'series')){
+        chartIndex = shapes.length - 1;
+        if (s.type === 'series') chartSpec = s;
       }
     }
 
@@ -496,9 +563,12 @@
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    for (let v = Math.ceil(iMin / 5) * 5; v <= iMax + .001; v += 5){
+    const spanX = iMax - iMin;
+    const niceX = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000];
+    const stepX = niceX.find(s => spanX / s <= 6) || 1000;
+    for (let v = Math.ceil(iMin / stepX) * stepX; v <= iMax + .001; v += stepX){
       const x = fx0 + ((v - iMin) / (iMax - iMin)) * (fx1 - fx0);
-      ctx.fillText(String(v), x, fy1 + 10);
+      ctx.fillText(String(Math.round(v)), x, fy1 + 10);
     }
   }
 
@@ -542,6 +612,8 @@
       const mapped = mapImage(rec.src);
       if (mapped) shapes[rec.index] = mapped;
     }
+    // the chart is positioned from the live layout, not the load-time one
+    if (chartSpec) shapes[chartIndex] = seriesShape(chartSpec, N);
 
     const A = shapes[a] || shapes[0];
     const B = shapes[b] || A;
@@ -625,7 +697,7 @@
     }
 
     // axis numbers of the image figure, as text
-    const imgIdx = imageShapes.length ? imageShapes[0].index : -1;
+    const imgIdx = chartIndex;
     if (figMeta && alpha > .01 && imgIdx >= 0 && (a === imgIdx || b === imgIdx)){
       const on = a === imgIdx ? 1 - t : t;
       if (on > .02){

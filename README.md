@@ -17,6 +17,7 @@ favicon.svg
   site.js             renders projects + status bar + deck
   field.js            the particle field (grid → column → project figures)
 /papers               paper PDFs
+/training             the script that produced the real xLSTM loss curve
 /preview              three earlier design directions (not linked from the site)
 ```
 
@@ -79,7 +80,8 @@ detail:
   // or: { type: "arch", blocks: [...] } · { type: "bars", items: [...] }
   // or: { type: "field" } · { type: "boxes" }
   // or: { type: "mlp", hidden: 12, active: 4 } (two layers: up then down, sparse units)
-  // or: { type: "image", src: "assets/loss-xlstm.png" } (blue curve pixels, real data)
+  // or: { type: "series", data: "LOSS_XLSTM" } (a real curve from assets/loss-data.js)
+  // or: { type: "image", src: "…" } (pixels of a chart, blue line only)
   // or: null
 }
 ```
@@ -118,6 +120,9 @@ Medium links use `kind: "Medium · 2024"` and an absolute `https://` href.
   next one in. Nothing scrolls past anything else.
 - Each project's `backdrop` is the point cloud it assembles into, so the background carries the
   content instead of repeating the foreground chart.
+- xLSTM's figure is **real data**: `training/xlstm_tinyshakespeare.py` trains the TinyShakespeare
+  mLSTM (2.7M parameters, 3 000 steps, batch 24, block 124) and writes the cross-entropy it
+  measured every 100 steps; `assets/loss-data.js` holds that curve and the chart is drawn from it.
 - The deck is disabled below 900 px wide, below 700 px tall, and under
   `prefers-reduced-motion` — there, the projects stack as normal sections.
 - Hidden slides are `inert`, so keyboard focus never lands on an invisible project.

@@ -14,14 +14,14 @@ const PROJECTS = [
     details: [
       "The mLSTM and sLSTM blocks are written from the paper, matrix memory and exponential gating included.",
       "Installable in one line: pip install git+https://github.com/styalai/xLSTM-pytorch.",
-      "Validated by training an 18M-parameter mLSTM on TinyShakespeare.",
+      "Validated by training a 2.7M-parameter mLSTM on TinyShakespeare — 3,000 steps, batch 24, block 124.",
       "MIT licensed, 149 commits, 5 forks."
     ],
     tags: ["PyTorch", "Architecture", "MIT"],
     metrics: [
       { v: "71", l: "GitHub stars" },
       { v: "149", l: "commits" },
-      { v: "18M", l: "params trained" }
+      { v: "2.7M", l: "params trained" }
     ],
     links: [
       { label: "GitHub", href: "https://github.com/styalai/xLSTM-pytorch" },
@@ -35,7 +35,7 @@ const PROJECTS = [
       }
     ],
     visual: null,
-    backdrop: { type: "image", src: "assets/loss-xlstm.png" }
+    backdrop: { type: "series", data: "LOSS_XLSTM" }
   },
   {
     title: "LeFFM-1.7B",
