@@ -14,7 +14,7 @@ const PROJECTS = [
     details: [
       "The mLSTM and sLSTM blocks are written from the paper, matrix memory and exponential gating included.",
       "Installable in one line: pip install git+https://github.com/styalai/xLSTM-pytorch.",
-      "Validated by training an 18M-parameter mLSTM on TinyShakespeare — the curve on the right is that run.",
+      "Validated by training an 18M-parameter mLSTM on TinyShakespeare.",
       "MIT licensed, 149 commits, 5 forks."
     ],
     tags: ["PyTorch", "Architecture", "MIT"],
@@ -34,7 +34,8 @@ const PROJECTS = [
         href: "https://medium.com/@arthur.lagacherie/implement-the-xlstm-paper-from-scratch-with-pytorch-3a2a4ddb4f94"
       }
     ],
-    visual: { type: "loss", seed: 0, caption: "mLSTM · TinyShakespeare · train loss over 6k steps" }
+    visual: { type: "arch", blocks: ["tokens", "mLSTM", "sLSTM", "logits"], caption: "xLSTM stack, as implemented" },
+    backdrop: { type: "curve", seed: 0 }
   },
   {
     title: "LeFFM-1.7B",
@@ -55,7 +56,8 @@ const PROJECTS = [
     links: [
       { label: "Model card", href: "https://huggingface.co/styal/leffm-1.7b" }
     ],
-    visual: null
+    visual: null,
+    backdrop: { type: "field" }
   },
   {
     title: "Luciole-115M",
@@ -91,7 +93,8 @@ const PROJECTS = [
         { l: "WinoGrande", v: 51.4 },
         { l: "OpenBookQA", v: 18.0 }
       ]
-    }
+    },
+    backdrop: { type: "curve", seed: 2 }
   },
   {
     title: "Minecraft player detection",
@@ -108,7 +111,8 @@ const PROJECTS = [
     links: [
       { label: "Code", href: "https://github.com/styalai" }
     ],
-    visual: null
+    visual: null,
+    backdrop: { type: "boxes" }
   }
 ];
 

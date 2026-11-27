@@ -37,10 +37,30 @@
   }
 
   /* ---------- project visual ---------- */
+  function arch(blocks){
+    const w = 460, bh = 34, gap = 16;
+    const h = blocks.length * bh + (blocks.length - 1) * gap;
+    let s = '<svg class="p-arch" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">';
+    blocks.forEach((b, k) => {
+      const y = k * (bh + gap);
+      s += '<rect x="126" y="' + y + '" width="208" height="' + bh + '" fill="rgba(226,231,240,.03)" stroke="rgba(226,231,240,.18)"/>';
+      s += '<text x="230" y="' + (y + bh / 2 + 3.4) + '" text-anchor="middle" fill="rgba(226,231,240,.55)" font-size="9.5" font-family="ui-monospace, monospace" letter-spacing="1.4">' + String(b).toUpperCase() + '</text>';
+      if (k < blocks.length - 1){
+        s += '<line x1="230" y1="' + (y + bh) + '" x2="230" y2="' + (y + bh + gap - 5) + '" stroke="rgba(226,231,240,.16)"/>';
+        s += '<path d="M226 ' + (y + bh + gap - 6) + ' L230 ' + (y + bh + gap - 1) + ' L234 ' + (y + bh + gap - 6) + '" fill="none" stroke="rgba(226,231,240,.16)"/>';
+      }
+    });
+    return s + '</svg>';
+  }
+
   function visual(v){
     if (!v) return '';
     if (v.type === 'loss'){
       return '<figure class="p-figure">' + sparkline(v.seed, 460, 150) +
+        (v.caption ? '<figcaption>' + v.caption + '</figcaption>' : '') + '</figure>';
+    }
+    if (v.type === 'arch'){
+      return '<figure class="p-figure">' + arch(v.blocks) +
         (v.caption ? '<figcaption>' + v.caption + '</figcaption>' : '') + '</figure>';
     }
     if (v.type === 'bench'){
@@ -195,13 +215,15 @@
       const vh = innerHeight;
       const start = deck.getBoundingClientRect().top + scrollY;
       const range = deck.offsetHeight - vh;
-      let p = range > 0 ? (scrollY - start) / range : 0;
-      p = Math.min(1, Math.max(0, p));
+      const raw = range > 0 ? (scrollY - start) / range : 0;
+      let p = Math.min(1, Math.max(0, raw));
 
       const f = p * (n - 1);
       let i = Math.min(n - 1, Math.floor(f));
       let frac = f - i;
       if (p >= 1){ i = n - 1; frac = 0; }
+
+      const ops = [];
 
       items.forEach((el, k) => {
         let o = 0, ty = 0;
@@ -216,12 +238,20 @@
           o = t;
           ty = (1 - t) * 18;
         }
+        ops[k] = o;
         el.style.opacity = o.toFixed(3);
         el.style.transform = 'translateY(' + ty.toFixed(1) + 'px)';
         el.style.pointerEvents = o > .55 ? 'auto' : 'none';
         el.inert = o < .5;
         if (o > .55) el.classList.add('in');
       });
+
+      // the backdrop follows the same opacities
+      window.__deckState = { on: true, i, frac, raw, o: ops };
+      window.dispatchEvent(new Event('deckstate'));
+
+      const st = document.getElementById('statusSection');
+      if (st) st.textContent = 'work · ' + String(i + 1).padStart(2, '0') + '/' + String(n).padStart(2, '0');
     }
 
     function layout(){
@@ -240,6 +270,8 @@
           el.style.pointerEvents = '';
           el.inert = false;
         });
+        window.__deckState = { on: false, o: [] };
+        window.dispatchEvent(new Event('deckstate'));
       }
       update();
     }

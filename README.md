@@ -71,9 +71,13 @@ detail:
     { v: "2.9B", l: "tokens" }
   ],
   links: [{ label: "GitHub", href: "https://…" }],
-  visual: { type: "loss", seed: 0, caption: "train loss" }
+  visual: { type: "loss", seed: 0, caption: "train loss" },
   // or: visual: { type: "bench", caption: "Zero-shot", items: [{ l: "PIQA", v: 58.6 }] }
+  // or: visual: { type: "arch", blocks: ["tokens", "mLSTM", "sLSTM", "logits"] }
   // or: visual: null
+  backdrop: { type: "curve", seed: 0 }   // the big faint figure behind the slide
+  // or: { type: "arch", blocks: [...] } · { type: "bars", items: [...] }
+  // or: { type: "field" } · { type: "boxes" } · null
 }
 ```
 
@@ -105,6 +109,9 @@ Medium links use `kind: "Medium · 2024"` and an absolute `https://` href.
 - The work section is a **deck**: one project is pinned in the viewport at a time. Scrolling
   dissolves the current project out, leaves a short beat of empty background, then brings the
   next one in. Nothing scrolls past anything else.
+- Behind the deck sits a second canvas: each project's `backdrop` figure, drawn full-bleed and
+  faint, crossfading with the same timing. The halftone field evaporates into it as you leave
+  the hero, so the background is never empty and never repeats the foreground chart.
 - The deck is disabled below 900 px wide, below 700 px tall, and under
   `prefers-reduced-motion` — there, the projects stack as normal sections.
 - Hidden slides are `inert`, so keyboard focus never lands on an invisible project.
