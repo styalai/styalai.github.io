@@ -465,7 +465,7 @@
     for (let i = 0; i < N; i++){
       cx[i] = shapes[0][i][0];
       cy[i] = shapes[0][i][1];
-      jit[i] = .05 + Math.random() * .07;
+      jit[i] = .09 + Math.random() * .11;
     }
 
     if (readout){
@@ -594,7 +594,7 @@
       target = deck.raw > 1 ? clamp01(1 - (deck.raw - 1) / .09) : 1;
     } else if (deck.on){
       // leaving the hero: the grid gathers into the side column
-      const e = clamp01((scrollY - H * .10) / (H * .55));
+      const e = clamp01((scrollY - H * .02) / (H * .34));
       a = 0; b = 1; t = ease(e);
       gridWeight = 1 - t;
       target = 1;
