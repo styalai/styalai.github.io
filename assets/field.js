@@ -628,7 +628,6 @@
     }
 
     const whitePath = new Path2D();
-    const warmPath = new Path2D();
     const redPath = new Path2D();
 
     for (let i = 0; i < N; i++){
@@ -676,9 +675,10 @@
       if (flag){
         redPath.moveTo(x + r, y);
         redPath.arc(x, y, r, 0, TAU);
-      } else if (heat[i] > .16){
-        warmPath.moveTo(x + r, y);
-        warmPath.arc(x, y, r, 0, TAU);
+      } else if (heat[i] > .10){
+        // pulled dots use the same accent red as everything else
+        redPath.moveTo(x + r, y);
+        redPath.arc(x, y, r, 0, TAU);
       } else {
         whitePath.moveTo(x + r, y);
         whitePath.arc(x, y, r, 0, TAU);
@@ -689,9 +689,7 @@
       ctx.globalAlpha = alpha;
       ctx.fillStyle = 'rgba(226,231,240,.30)';
       ctx.fill(whitePath);
-      ctx.fillStyle = 'rgba(255,75,62,.45)';
-      ctx.fill(warmPath);
-      ctx.fillStyle = 'rgba(255,75,62,1)';
+      ctx.fillStyle = '#FF4B3E';
       ctx.fill(redPath);
       ctx.globalAlpha = 1;
     }
