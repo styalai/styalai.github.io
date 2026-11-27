@@ -22,6 +22,8 @@
   let shapes = [];          // [grid, band, fig0, fig1, …] each an array of [x,y]
   let cx = [], cy = [];     // current particle positions
   let jit = [];             // per-particle speed factor
+  let heat = [];            // how strongly the cursor is stirring each point
+  let lx = [], ly = [];     // smoothed display offset from the cursor lens
 
   let pointer = { x: -1e4, y: -1e4, active: false, down: false };
   let ripples = [];
@@ -225,6 +227,9 @@
     cx = new Array(N);
     cy = new Array(N);
     jit = new Array(N);
+    heat = new Array(N).fill(0);
+    lx = new Array(N).fill(0);
+    ly = new Array(N).fill(0);
     for (let i = 0; i < N; i++){
       cx[i] = shapes[0][i][0];
       cy[i] = shapes[0][i][1];
@@ -357,6 +362,7 @@
     }
 
     const whitePath = new Path2D();
+    const warmPath = new Path2D();
     const redPath = new Path2D();
 
     for (let i = 0; i < N; i++){
@@ -366,41 +372,66 @@
       const k = jit[i];
       let x = cx[i] + (tx - cx[i]) * k;
       let y = cy[i] + (ty - cy[i]) * k;
+      let stirred = 0;
+
+      // the bend is a display offset: base positions stay on the lattice,
+      // so dots lean toward the cursor instead of piling onto it
+      let dxTarget = 0, dyTarget = 0;
 
       if (live){
         const dx = x - pointer.x, dy = y - pointer.y;
         const d = Math.hypot(dx, dy) || 1;
         if (d < R){
-          const e = Math.pow(1 - d / R, 2);
-          const targetDist = Math.max(9, d * (1 - e * (pointer.down ? .72 : .55)));
-          const ang = Math.atan2(dy, dx) + e * (pointer.down ? .9 : .5);
-          x = pointer.x + Math.cos(ang) * targetDist;
-          y = pointer.y + Math.sin(ang) * targetDist;
-        }
-        for (const rp of ripples){
-          const d = Math.hypot(x - rp.x, y - rp.y) || 1;
-          const dd = Math.abs(d - (24 + rp.t * .55));
-          if (dd < 64){
-            const f = (1 - dd / 64) * (1 - rp.t / 2000) * 26;
-            x += ((x - rp.x) / d) * f;
-            y += ((y - rp.y) / d) * f;
-          }
+          const e = Math.pow(1 - d / R, .9);
+          const k2 = e * (pointer.down ? .78 : .55);
+          const target = Math.max(24, d * (1 - k2));
+          const ang = Math.atan2(dy, dx) + e * (pointer.down ? .5 : .2);
+          dxTarget = Math.cos(ang) * target - dx;
+          dyTarget = Math.sin(ang) * target - dy;
+          stirred = Math.pow(1 - d / R, .55);
         }
       }
+
+      lx[i] += (dxTarget - lx[i]) * .14;
+      ly[i] += (dyTarget - ly[i]) * .14;
+      heat[i] += (stirred - heat[i]) * (stirred > heat[i] ? .14 : .08);
 
       cx[i] = x;
       cy[i] = y;
 
-      const r = 1.35;
-      if (red) redPath.moveTo(x + r, y), redPath.arc(x, y, r, 0, TAU);
-      else whitePath.moveTo(x + r, y), whitePath.arc(x, y, r, 0, TAU);
+      x += lx[i];
+      y += ly[i];
+
+      for (const rp of ripples){
+        const d = Math.hypot(x - rp.x, y - rp.y) || 1;
+        const dd = Math.abs(d - (24 + rp.t * .55));
+        if (dd < 64){
+          const f = (1 - dd / 64) * (1 - rp.t / 2000) * 26;
+          x += ((x - rp.x) / d) * f;
+          y += ((y - rp.y) / d) * f;
+        }
+      }
+
+      const r = 1.35 + heat[i] * .55;
+      if (red || heat[i] > .62){
+        redPath.moveTo(x + r, y);
+        redPath.arc(x, y, r, 0, TAU);
+      } else if (heat[i] > .22){
+        warmPath.moveTo(x + r, y);
+        warmPath.arc(x, y, r, 0, TAU);
+      } else {
+        whitePath.moveTo(x + r, y);
+        whitePath.arc(x, y, r, 0, TAU);
+      }
     }
 
     if (alpha > .004){
       ctx.globalAlpha = alpha;
       ctx.fillStyle = 'rgba(226,231,240,.30)';
       ctx.fill(whitePath);
-      ctx.fillStyle = 'rgba(255,75,62,.52)';
+      ctx.fillStyle = 'rgba(255,120,104,.62)';
+      ctx.fill(warmPath);
+      ctx.fillStyle = 'rgba(255,75,62,.85)';
       ctx.fill(redPath);
       ctx.globalAlpha = 1;
     }

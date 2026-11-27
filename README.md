@@ -104,7 +104,8 @@ Medium links use `kind: "Medium · 2024"` and an absolute `https://` href.
 - Accent `#FF4B3E`, base `#0B0A0A` — the base is warmed slightly so the red reads as chosen,
   not as an error state.
 - The background is **one particle field** (`assets/field.js`) that changes shape. In the hero
-  it is a 27 px halftone lattice that warps under the cursor and ripples on click. As you
+  it is a 27 px halftone lattice that bends toward the cursor — the dots it disturbs turn red
+  and swell slightly, fading back to white at the edge of its influence — and ripples on click. As you
   leave the hero it gathers into a column on the right; on each project it disperses to draw
   that project's `backdrop` figure — a loss curve, an architecture diagram, benchmark bars,
   detection boxes — then gathers again before the next one.
