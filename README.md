@@ -121,7 +121,7 @@ Medium links use `kind: "Medium · 2024"` and an absolute `https://` href.
 - Each project's `backdrop` is the point cloud it assembles into, so the background carries the
   content instead of repeating the foreground chart.
 - xLSTM's figure is **real data**: `training/xlstm_tinyshakespeare.py` trains the TinyShakespeare
-  mLSTM (2.7M parameters, 3 000 steps, batch 24, block 124) and writes the cross-entropy it
+  xLSTM (mLSTM + sLSTM, 3.6M parameters, 3 000 steps, batch 24, block 124) and writes the cross-entropy it
   measured every 100 steps; `assets/loss-data.js` holds that curve and the chart is drawn from it.
 - The deck is disabled below 900 px wide, below 700 px tall, and under
   `prefers-reduced-motion` — there, the projects stack as normal sections.

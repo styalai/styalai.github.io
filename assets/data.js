@@ -14,14 +14,14 @@ const PROJECTS = [
     details: [
       "The mLSTM and sLSTM blocks are written from the paper.",
       "Two articles: one for the math, one for the architecture.",
-      "Validated by training a 2.7M-parameter mLSTM on TinyShakespeare — 3,000 steps, batch 24, block 124.",
+      "Validated by training a 3.6M-parameter xLSTM (mLSTM then sLSTM) on TinyShakespeare — 3,000 steps, batch 24, block 124.",
       "MIT licensed, 5 forks, and 373 claps on Medium."
     ],
     tags: ["PyTorch", "Architecture", "MIT"],
     metrics: [
       { v: "71", l: "GitHub stars" },
       { v: "373", l: "claps on Medium" },
-      { v: "2.7M", l: "params trained" }
+      { v: "3.6M", l: "params trained" }
     ],
     links: [
       { label: "GitHub", href: "https://github.com/styalai/xLSTM-pytorch" },

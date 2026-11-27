@@ -1,8 +1,9 @@
-"""Train the TinyShakespeare mLSTM from styalai/xLSTM-pytorch.
+"""Train TinyShakespeare on styalai/xLSTM-pytorch.
 
-Mirrors examples/tinyshakespeare.ipynb: 164-dim embeddings, one mLSTM block,
-block 124, batch 24, AdamW 3e-4, 3000 steps. Writes the measured train/val
-cross-entropy to loss.json, which is what the site plots.
+Mirrors examples/tinyshakespeare.ipynb: 164-dim embeddings, block 124, batch 24,
+AdamW 3e-4, 3000 steps. --config picks the blocks, exactly like the README:
+'m' for one mLSTM block, 'ms' for an xLSTM (mLSTM then sLSTM). Writes the
+measured train/val cross-entropy to loss.json, which is what the site plots.
 
     pip install torch
     pip install git+https://github.com/styalai/xLSTM-pytorch
@@ -21,6 +22,7 @@ p = argparse.ArgumentParser()
 p.add_argument("--steps", type=int, default=3000)
 p.add_argument("--eval-every", type=int, default=100)
 p.add_argument("--out", default="loss.json")
+p.add_argument("--config", default="ms", help="block stack, e.g. m or ms")
 args = p.parse_args()
 
 torch.manual_seed(1337)
@@ -119,9 +121,9 @@ def estimate_loss(model, iters=3):
 
 
 x = torch.zeros(batch_size, block_size, n_embd)
-model = Transformer(vocab_size, x, "m", device).to(device)
+model = Transformer(vocab_size, x, args.config, device).to(device)
 params = sum(p.numel() for p in model.parameters())
-print(f"params {params:,}", flush=True)
+print(f"config {args.config} params {params:,}", flush=True)
 
 opt = torch.optim.AdamW(model.parameters(), lr=3e-4)
 curve = []
