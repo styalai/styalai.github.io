@@ -139,6 +139,12 @@ const PAPERS = [
     title: "Understanding xLSTM through code implementation",
     note: "Why exponential gating and the matrix memory behave the way they do.",
     href: "https://medium.com/@arthur.lagacherie/implement-the-xlstm-paper-from-scratch-with-pytorch-3a2a4ddb4f94"
+  },
+  {
+    kind: "Towards AI · 2025",
+    title: "Implementing a Large Concept Model with PyTorch",
+    note: "Meta's LCM built step by step: sentence-level concepts, SONAR embeddings, a transformer decoder.",
+    href: "https://medium.com/towards-artificial-intelligence/implement-a-large-concept-model-with-pytorch-5244c16a8cc0"
   }
 
   // Adding a paper PDF:
