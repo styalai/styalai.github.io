@@ -116,7 +116,7 @@ const PROJECTS = [
     tags: ["Computer vision", "Detection"],
     metrics: [],
     links: [
-      { label: "Code", href: "https://github.com/styalai" },
+      { label: "Code", href: "https://github.com/styalai/player-detection-on-Minecraft-with-YOLOv8" },
       {
         label: "Article",
         href: "https://medium.com/@arthur.lagacherie/fine-tune-yolov8-model-easily-and-for-free-3aa36a92f87b"
