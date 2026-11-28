@@ -73,9 +73,8 @@ const PROJECTS = [
       "filtered English data.",
     details: [
       "LLaMA-3 architecture, 115M parameters, from scratch with TorchTitan.",
-      "3B tokens of highly filtered English text from LucioleData-2M.",
-      "Evaluated across HellaSwag, ARC-easy, PIQA, MMLU, CommonsenseQA, WinoGrande, OpenBookQA and GSM8K.",
-      "GSM8K sits at 0.0 — near random, which is the expected behaviour at this scale."
+      "3B tokens of highly filtered English text from multiple sources.",
+      "Evaluated across HellaSwag, ARC-easy, PIQA, MMLU, CommonsenseQA, WinoGrande, OpenBookQA and GSM8K."
     ],
     tags: ["From scratch", "3B tokens", "English"],
     metrics: [
@@ -85,7 +84,8 @@ const PROJECTS = [
     ],
     links: [
       { label: "Model card", href: "https://huggingface.co/styal/Luciole-115M" },
-      { label: "Dataset", href: "https://huggingface.co/datasets/styal/LucioleData-2M" }
+      { label: "Dataset", href: "https://huggingface.co/datasets/styal/LucioleData-2M" },
+      { label: "Training code", href: "https://github.com/styalai/Luciole-torchtitan" }
     ],
     visual: {
       // not drawn in the page: the dots build this chart in the background
