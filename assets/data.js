@@ -72,7 +72,7 @@ const PROJECTS = [
       "A LLaMA-3-architecture model pretrained from scratch on 3B tokens of highly " +
       "filtered English data.",
     details: [
-      "LLaMA-3 architecture, 115M parameters, no pretrained initialisation.",
+      "LLaMA-3 architecture, 115M parameters, from scratch with TorchTitan.",
       "3B tokens of highly filtered English text from LucioleData-2M.",
       "Evaluated across HellaSwag, ARC-easy, PIQA, MMLU, CommonsenseQA, WinoGrande, OpenBookQA and GSM8K.",
       "GSM8K sits at 0.0 — near random, which is the expected behaviour at this scale."
