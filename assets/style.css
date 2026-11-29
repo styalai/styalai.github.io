@@ -234,6 +234,21 @@ section{max-width:1200px; margin:0 auto; padding:0 34px}
 
 .row-idx{font-family:var(--mono); font-size:11px; color:var(--dim2)}
 
+/* ---------- beyond the selected work ---------- */
+.more{padding:40px 0 26px}
+.more-kicker{
+  display:flex; align-items:center; gap:12px; margin:0 0 26px;
+  font-family:var(--mono); font-size:10px; letter-spacing:.16em;
+  text-transform:uppercase; color:var(--dim2);
+}
+.more-kicker::before{content:""; width:26px; height:1px; background:var(--acc)}
+.more-p{margin:0 0 14px; max-width:60ch; font-size:17px; line-height:1.62; color:#B0B6C0}
+.more-p + .more-p{margin-top:28px}
+.more-list{
+  margin:0; max-width:64ch; font-family:var(--mono); font-size:11px;
+  letter-spacing:.08em; text-transform:uppercase; line-height:2.15; color:var(--dim);
+}
+
 /* ---------- papers ---------- */
 #papers{padding-top:96px}
 .paper{
