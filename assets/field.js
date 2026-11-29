@@ -655,6 +655,13 @@
       const x = fx0 + ((v - iMin) / (iMax - iMin)) * (fx1 - fx0);
       ctx.fillText(String(Math.round(v)), x, fy1 + 10);
     }
+
+    // note inside the empty top-right corner: the curve is measured, not drawn
+    ctx.font = '9.5px ui-monospace, "SF Mono", Menlo, monospace';
+    ctx.fillStyle = 'rgba(226,231,240,.68)';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('* measured from a real run', fx1 - 10, fy0 + 16);
   }
 
   function tick(now){
