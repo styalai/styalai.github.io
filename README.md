@@ -81,6 +81,7 @@ detail:
   // or: { type: "perceptron", layers: [4, 6, 2] } (4 inputs -> 6 hidden -> 2 out, ~30% skipped)
   // or: { type: "series", data: "LOSS_XLSTM" } (a real curve from assets/loss-data.js)
   // or: { type: "bench" } (bars from visual.items, labels and values as text)
+  // or: { type: "mujoco" } (the MuJoCo bench and cubes as a point cloud, target cube in red)
   // or: { type: "image", src: "…" } (pixels of a chart, blue line only)
   // or: null
 }

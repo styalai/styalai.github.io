@@ -132,7 +132,10 @@
   if (paperList && typeof PAPERS !== 'undefined'){
     paperList.innerHTML = PAPERS.map((p, i) => {
       const n = 'P.' + String(i + 1).padStart(2, '0');
-      const cta = /pdf/i.test(p.kind) ? 'PDF ↗' : 'Read ↗';
+      const cta = /pdf/i.test(p.kind) ? 'PDF ↗'
+        : /space/i.test(p.kind) ? 'Open ↗'
+        : /demo/i.test(p.kind) ? 'Demo ↗'
+        : 'Read ↗';
       const ext = p.href.startsWith('http') ? ' target="_blank" rel="noopener"' : '';
       return `
         <a class="paper" href="${p.href}"${ext}>

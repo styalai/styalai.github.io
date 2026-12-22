@@ -199,6 +199,107 @@
     return out.slice(0, N);
   }
 
+  /* ---------- Armstral: the MuJoCo scene as a point cloud ----------
+     Bench and cubes sampled like a scan, not a lattice: jittered points,
+     gaps, contact shadows under each cube, denser where the surfaces meet
+     the bench. The target cube is the one red thing. Points are assembled
+     by priority, since the particle budget N is a hard cap. */
+  function mujocoShape(spec, N){
+    const G = { target: [], edges: [], bench: [], fills: [] };
+    const R = rng(11);
+    const s = SMALL ? 30 : 62;
+    const ox = W * (SMALL ? .76 : .78);
+    const oy = H * .6;
+    const iso = (x, y, z) => [ox + (x - z) * .866 * s, oy + ((x + z) * .5 - y) * s];
+
+    const put = (g, x, y, flag, j) =>
+      G[g].push([x + (R() - .5) * (j || 0), y + (R() - .5) * (j || 0), flag]);
+    const seg = (g, A, B, flag, sp, j) => {
+      const n = Math.max(1, Math.round(Math.hypot(B[0] - A[0], B[1] - A[1]) / sp));
+      for (let i = 0; i <= n; i++){
+        const t = i / n;
+        put(g, A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, flag, j);
+      }
+    };
+    const L3 = (g, a, b, flag, sp, j) => seg(g, iso(a[0], a[1], a[2]), iso(b[0], b[1], b[2]), flag, sp, j);
+
+    // bench plane: falls off toward the corners, like a lit stage
+    for (let x = -2.6; x <= 2.601; x += .32)
+      for (let z = -1.8; z <= 1.801; z += .32){
+        const d = Math.hypot(x / 2.6, z / 1.8);
+        if (R() > .55 + .3 * (1 - d * d)) continue;
+        const p = iso(x + (R() - .5) * .05, 0, z + (R() - .5) * .05);
+        G.bench.push([p[0], p[1], 0]);
+      }
+    L3('bench', [-2.6, 0, -1.8], [2.6, 0, -1.8], 0, 2.4, .4); L3('bench', [2.6, 0, -1.8], [2.6, 0, 1.8], 0, 2.4, .4);
+    L3('bench', [2.6, 0, 1.8], [-2.6, 0, 1.8], 0, 2.4, .4);  L3('bench', [-2.6, 0, 1.8], [-2.6, 0, -1.8], 0, 2.4, .4);
+
+    // cubes
+    const cube = (cx, cz, q, target) => {
+      const h = q / 2, x0 = cx - h, x1 = cx + h, z0 = cz - h, z1 = cz + h;
+      const V = [[x0,0,z0],[x1,0,z0],[x1,0,z1],[x0,0,z1],[x0,q,z0],[x1,q,z0],[x1,q,z1],[x0,q,z1]];
+
+      // contact shadow on the bench
+      for (let i = 0; i < 80; i++){
+        const u = (R() - .5) * q * 1.7, v = (R() - .5) * q * 1.7;
+        const f = 1 - Math.hypot(u, v) / (q * .85);
+        if (f <= 0 || R() > f * .9) continue;
+        const p = iso(cx + u, 0, cz + v);
+        G.bench.push([p[0], p[1], 0]);
+      }
+
+      // edges, then a small cluster at each vertex so corners stay crisp
+      for (const [i, j] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]])
+        L3(target ? 'target' : 'edges', V[i], V[j], target ? 1 : 0, 3.2);
+      for (const v of V){
+        const p = iso(v[0], v[1], v[2]);
+        for (let k = 0; k < 3; k++) put(target ? 'target' : 'edges', p[0], p[1], target ? 1 : 0, 1.6);
+      }
+
+      // faces: sparse, jittered, denser toward the bench
+      const g = 7;
+      for (let i = 0; i <= g; i++) for (let j = 0; j <= g; j++){
+        const u = -h + (2 * h * i) / g + (R() - .5) * (2 * h / g) * .6;
+        const v = -h + (2 * h * j) / g + (R() - .5) * (2 * h / g) * .6;
+        if (R() > .3){
+          const p = iso(cx + u, q, cz + v);
+          G.fills.push([p[0], p[1], 0]);
+        }
+        if (R() > .38){
+          const p = iso(x1, h + v, cz + u);
+          G.fills.push([p[0], p[1], 0]);
+        }
+        if (R() > .38){
+          const p = iso(cx + u, h + v, z1);
+          G.fills.push([p[0], p[1], 0]);
+        }
+      }
+      return [cx, q, cz];
+    };
+    cube(-1.35, -0.25, .62, false);
+    const T = cube(0.35, 0.35, .8, true);
+    cube(1.45, -0.55, .52, false);
+    cube(-0.55, 1.05, .42, false);
+
+    // what the model points at: a small dot on the target's top face
+    const ty = T[1] + .02;
+    const c = iso(T[0], ty, T[2]);
+    for (let k = 0; k < 6; k++) put('target', c[0], c[1], 1, 1.4);
+
+    const out = G.target.concat(G.edges, G.bench, G.fills);
+    if (out.length > N){
+      // thin every element evenly instead of cutting the tail off the scene
+      const keep = N / out.length;
+      const thinned = [];
+      for (let i = 0; i < out.length; i++){
+        const h = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+        if (h < keep) thinned.push(out[i]);
+      }
+      return fit(thinned, N);
+    }
+    return fit(out, N);
+  }
+
   /* ---------- perceptron: a small layered net out of dots ---------- */
   function perceptronShape(spec, N){
     const layers = spec.layers || [2, 3, 1];
@@ -334,7 +435,13 @@
   function chartFrame(){
     const reg = figureRegion();
     const scale = reg.w;
-    const top = reg.y + 58;   // sit just under the metrics block
+    let top = reg.y + 58;
+    // sit under the metrics row, measured, so the frame never crosses it
+    const metrics = document.querySelector('.p-metrics');
+    if (metrics){
+      const r = metrics.getBoundingClientRect();
+      if (r.height > 0) top = Math.max(top, r.bottom + 24);
+    }
     return {
       x0: reg.x + .105 * scale,
       x1: reg.x + .965 * scale,
@@ -502,6 +609,7 @@
     if (spec.type === 'bars') return barsShape(spec, N);
     if (spec.type === 'boxes') return boxesShape(spec, N);
     if (spec.type === 'field') return fieldShape(spec, N);
+    if (spec.type === 'mujoco') return mujocoShape(spec, N);
     if (spec.type === 'perceptron') return perceptronShape(spec, N);
     if (spec.type === 'bench') return benchShape(spec, N);
     if (spec.type === 'image') return imageShape(spec, N);

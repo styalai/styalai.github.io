@@ -6,6 +6,31 @@
 
 const PROJECTS = [
   {
+    title: "Armstral",
+    year: "2026",
+    desc:
+      "A fine-tune of Ministral 3 3B Reasoning that controls a robot arm by pointing " +
+      "at a pixel — a geometric solver does the movement.",
+    details: [
+      "The model never outputs joint angles or coordinates: one JSON action and one pixel, e.g. {'action': 'pick', 'object': [218, 415]}.",
+      "A 16-point calibration turns the 2D pixel position into a 3D point, then inverse kinematics moves the arm — for a new arm, no training is needed, only calibration.",
+      "Trained for 3 stages on synthetic scenes: first it learned to point, then to choose an action, and finally to execute real tasks.",
+      "Created for the White Circle Halo Competition, ft-mistral track."
+    ],
+    tags: ["VLM", "Robotics", "MuJoCo"],
+    metrics: [
+      { v: "3B", l: "parameters" },
+      { v: "12.5px", l: "pointing error" },
+      { v: "100%", l: "action accuracy" }
+    ],
+    links: [
+      { label: "Demo", href: "https://huggingface.co/spaces/styal/armstral" },
+      { label: "Model card", href: "https://huggingface.co/styal/Armstral-3B" }
+    ],
+    visual: null,
+    backdrop: { type: "mujoco" }
+  },
+  {
     title: "xLSTM-pytorch",
     year: "2024",
     desc:
@@ -128,6 +153,12 @@ const PROJECTS = [
 ];
 
 const PAPERS = [
+  {
+    kind: "Space · 2026",
+    title: "Armstral: controlling a robot arm by pointing",
+    note: "A writeup on Armstral, with clips of the arm in action.",
+    href: "https://huggingface.co/spaces/styal/armstral"
+  },
   {
     kind: "Medium · 2024",
     title: "Implement the xLSTM paper from scratch with PyTorch",
